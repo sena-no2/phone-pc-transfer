@@ -1,0 +1,8 @@
+# Keep source text LF on every platform so cross-platform tests and embedded HTML stay stable.
+* text=auto eol=lf
+*.png binary
+*.ico binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.woff2 binary

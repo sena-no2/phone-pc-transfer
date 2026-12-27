@@ -6,7 +6,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const root = path.resolve(__dirname, '..');
 const issues = [];
-const skippedDirs = new Set(['.git', 'node_modules', 'build', 'dist', '.tmp', 'coverage', '.archive']);
+const skippedDirs = new Set(['node_modules', 'build', 'dist', '.tmp', 'coverage', '.archive']);
 const privateFiles = new Set(['连接配置.json', '电脑端设置.json', '收发记录.json', '服务日志.txt', '运行日志.txt', '验收记录.md', '.upload-receipts.json']);
 const privateDirs = new Set(['待手机接收', '.upload-staging']);
 const required = ['LICENSE', 'LICENSING.md', 'README.md', 'CONTRIBUTING.md', 'SECURITY.md', 'CHANGELOG.md', 'package.json', '.gitignore', '.github/workflows/tests.yml', 'docs/安装说明.md', 'docs/图文安装教程.html', 'docs/开源说明书.md', 'docs/软件界面展示.html', 'docs/验证与已知限制.md', 'scripts/check-release.cjs', 'docs/AI部署助手.md', 'icloud-shortcut/使用说明.md', 'icloud-shortcut/SHA256SUMS.txt', 'icloud-shortcut/发送到iCloud手机发送.shortcut', 'icloud-shortcut/send-to-icloud.cherri', 'icloud-shortcut/build_final.py', 'icloud-shortcut/sign_request.mjs'];
@@ -18,6 +18,7 @@ function walk(dir) {
     const abs = path.join(dir, ent.name);
     const rel = path.relative(root, abs).replace(/\\/g, '/');
     if (ent.isDirectory()) {
+      if (ent.name === '.git') continue; // 正常克隆自带的版本库元数据不属于发布内容；其余忽略目录仍禁止出现在公开树。
       if (skippedDirs.has(ent.name) || privateDirs.has(ent.name)) { issues.push('禁止进入公开树的目录或构建产物: ' + rel); continue; }
       walk(abs);
     } else {
