@@ -29,7 +29,7 @@
 
 - 原版 iCloud：原始签名产物的 SHA-256、文件头与静态检查已核对，但**尚未真机导入/运行/同步**，其他 iOS/Windows 版本的兼容性待验证；第三方签名与重建服务边界见 [LICENSING.md](LICENSING.md)。
 - 可选浏览器版：Windows 10/11 x64 是主要验证平台；真机同 Wi‑Fi、移动网络/Tailscale 跨网与干净 Windows 安装包验收仍未全部完成。
-- **首次公开**：v0.2.0 已发布到 [sena-no2/phone-pc-transfer](https://github.com/sena-no2/phone-pc-transfer)，MIT 版权署名为 `sena-no2`；两套 AI 指令、README、安装教程与离线介绍页均已写入真实仓库地址。本地自动测试与发布卫生检查通过；远程 CI 结果以仓库 Actions 页为准。
+- **首次公开**：v0.2.0 已发布到 [sena-no2/phone-pc-transfer](https://github.com/sena-no2/phone-pc-transfer)，MIT 版权署名为 `sena-no2`；两套 AI 指令、README、安装教程与离线介绍页均已写入真实仓库地址。本地自动测试与发布卫生检查通过；推送后在 GitHub Actions 的 Windows / Node.js 20.x 与 22.x 上均为绿色（自动测试与发布卫生检查均通过）。
 - 不内置公网中继、账号、HTTPS 公网入口、应用层端到端加密或防病毒扫描；只适合可信网络。
 - 历史 0.1.0 安装包、旧构建脚本与原始内部验收记录不列入公开源码树。
 
