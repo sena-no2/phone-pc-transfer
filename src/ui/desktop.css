@@ -1,0 +1,65 @@
+/* 电脑端 v5 Clay Mono：定稿 1440×900 等比居中，不改变基础外观。 */
+.desk{height:900px}
+.hero{position:relative}
+.work{max-height:100%}
+.dock{position:relative}
+.files,.recs{max-height:280px;overflow-y:auto;overscroll-behavior:contain;padding:2px 4px 3px 1px;margin:-2px -4px -3px -1px}
+.queue{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;max-width:100%;align-items:center;padding:2px 2px 6px;min-height:0}
+.queue:empty{display:none}
+.queue .attach{flex:0 0 auto}
+.queue-empty{display:none}
+.files>.list-state,.recs>.list-state{min-height:196px}
+.files>.file,.recs>.rec{flex:0 0 auto}
+.attach .a-name{max-width:164px}
+.modal-title{font-family:inherit}
+
+.lists{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.lists>.list-card{min-width:0}
+
+/* ===== 电脑端局部改版：只改用户点名的四处，原有时间与最近传输预览不动 ===== */
+/* 1. 顶部双钮：不再被左侧大时钟挤向圆角外，锚定在卡片右内边距内并留出与时钟的间隔。 */
+.hero-top{position:relative}
+.hero .top-orbs{position:absolute;top:-2px;right:0;z-index:2}
+/* 3. 原 220px 进度盘的外壳、刻度与字体保留，盘心状态与手机端定稿一致。 */
+.dial.idle .dial-ticks{opacity:.22}
+.dial.idle .dial-num{display:grid;place-items:center;width:40px;height:40px;margin:10px 0 4px;font-size:0}
+.dial.idle #pct{display:none}
+.dial.idle .dial-num::after{content:"";display:block;width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 36% 30%,#858585 0%,#4d4d4d 44%,#242424 100%);box-shadow:inset 0 1px 1px rgba(255,255,255,.45),0 4px 8px rgba(0,0,0,.22),0 0 0 10px rgba(43,43,43,.055)}
+.dial.completed .dial-ticks{opacity:.25}
+.dial.completed .dial-num{display:grid;place-items:center;width:64px;height:64px;margin:6px 0 1px;font-size:0;color:#1e9f59}
+.dial.completed .dial-num small{display:none}
+.dial.completed .dial-num svg{width:55px;height:55px;display:block;filter:drop-shadow(0 3px 3px rgba(0,0,0,.12))}
+/* 4. 文字预览的复制按钮：沿用原软陶胶囊按钮，复制成功短暂显示绿色反馈。 */
+.clay-btn.copy-btn.copied{color:#177a4c}
+
+
+/* 5. 文字记录的预览卡：保留 176px 卡片和全部信息，只把黑底换成浅色软陶、圆润炭灰柔圆便笺，卡片内改称「文件预览」。 */
+.cover.cover-text{background:linear-gradient(147deg,#fafaf8 0%,#eaeae7 48%,#d4d4d0 100%);box-shadow:11px 14px 26px -8px rgba(0,0,0,.28),-8px -10px 18px rgba(255,255,255,.92),inset 0 1px 1px rgba(255,255,255,.98),inset 0 -1px 1px rgba(0,0,0,.07)}
+.cover.cover-text .cover-fallback.text{gap:5px;background:linear-gradient(147deg,#fafaf8 0%,#eaeae7 48%,#d4d4d0 100%);color:#454545;box-shadow:inset 0 1px 1px rgba(255,255,255,.98),inset 0 -1px 1px rgba(0,0,0,.07)}
+/* 6. 电脑端资源管理器定位设置：沿用浅色软陶弹层与胶囊按钮，仅电脑端可见。 */
+.locator-form{display:flex;flex-direction:column;gap:13px}
+.locator-status{display:flex;align-items:flex-start;gap:12px;padding:15px 18px;border-radius:22px;background:linear-gradient(147deg,#d2d2d2,#d8d8d8);box-shadow:inset 4px 5px 9px rgba(0,0,0,.1),inset -4px -4px 8px rgba(255,255,255,.5)}
+.locator-status-dot{flex:0 0 auto;width:9px;height:9px;margin-top:5px;border-radius:50%;background:#898989;box-shadow:0 1px 2px rgba(0,0,0,.18),inset 0 1px 1px rgba(255,255,255,.38)}
+.locator-status.custom .locator-status-dot{background:#2c9a68}
+.locator-status.warn .locator-status-dot{background:#a65a4d}
+.locator-status-copy{min-width:0}
+.locator-status-title{font-size:13px;font-weight:400;letter-spacing:.8px;color:#3f3f3f;line-height:1.45}
+.locator-status.warn .locator-status-title{color:#8b4e42}
+.locator-status-path{margin-top:3px;font-size:12px;font-weight:300;line-height:1.65;letter-spacing:.4px;color:#686868;overflow-wrap:anywhere;user-select:text}
+.locator-label{font-size:12px;font-weight:400;letter-spacing:1px;color:#5e5e5e;margin:1px 3px -4px}
+.locator-input{appearance:none;width:100%;height:50px;border:0;border-radius:18px;padding:0 17px;font:inherit;font-size:13.5px;font-weight:400;letter-spacing:.35px;color:#2f2f2f;background:linear-gradient(147deg,#d1d1d1,#dcdcdc);box-shadow:inset 4px 5px 9px rgba(0,0,0,.12),inset -4px -4px 8px rgba(255,255,255,.56);outline:none;text-overflow:ellipsis}
+.locator-input::placeholder{color:#8a8a8a;font-weight:300;letter-spacing:.25px;opacity:1}
+.locator-input:focus-visible{box-shadow:inset 4px 5px 9px rgba(0,0,0,.12),inset -4px -4px 8px rgba(255,255,255,.56),0 0 0 2px #666}
+.locator-input[aria-invalid="true"]{box-shadow:inset 4px 5px 9px rgba(0,0,0,.12),inset -4px -4px 8px rgba(255,255,255,.56),0 0 0 2px #a05d50}
+.locator-input:disabled{opacity:.68;cursor:progress}
+.locator-fill{align-self:flex-start;appearance:none;border:0;cursor:pointer;display:inline-flex;align-items:center;gap:7px;padding:7px 13px;border-radius:999px;font:inherit;font-size:11.5px;font-weight:300;letter-spacing:.65px;color:#555;background:linear-gradient(147deg,#ececec,#d7d7d7);box-shadow:3px 4px 8px -1px rgba(0,0,0,.15),-2px -3px 6px rgba(255,255,255,.64),inset 0 1px 1px rgba(255,255,255,.75)}
+.locator-fill svg{width:14px;height:14px;display:block;opacity:.7}
+.locator-fill:hover{color:#222}
+.locator-fill:active{box-shadow:inset 3px 4px 7px rgba(0,0,0,.13),inset -2px -2px 5px rgba(255,255,255,.5)}
+.locator-fill:focus-visible{outline:2px solid #555;outline-offset:2px}
+.locator-hint{margin:0 3px;font-size:11.5px;font-weight:300;line-height:1.75;letter-spacing:.35px;color:#747474}
+.locator-message{min-height:20px;margin:0 3px;font-size:11.5px;line-height:20px;letter-spacing:.4px;color:#686868}
+.locator-message.error{color:#8c4a3e}
+.locator-actions{display:flex;align-items:center;gap:10px;margin-top:1px}
+.locator-actions .clay-btn{font-size:12px;padding:11px 18px}
+.locator-spacer{flex:1}

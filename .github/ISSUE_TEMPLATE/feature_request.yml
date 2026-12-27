@@ -1,0 +1,31 @@
+name: 功能建议
+description: 提出新功能或体验改进，先对齐场景与边界
+title: "[Feature] "
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: 你想解决什么问题
+      description: 请描述当前场景、现有替代方法及为什么不够。
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 期望的体验
+      description: 可选：你建议怎样使用。公网访问类建议请说明是否接受安装 Tailscale、使用第三方隧道或自建中继，以及预算。
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: 相关方向
+      options:
+        - 电脑端界面/交互
+        - 手机端界面/交互
+        - 传输、草稿或可靠性
+        - 文档、安装或可访问性
+        - 联网方式与部署
+        - 其他
+    validations:
+      required: true

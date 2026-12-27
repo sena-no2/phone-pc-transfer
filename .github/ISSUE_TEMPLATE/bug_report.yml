@@ -1,0 +1,45 @@
+name: 缺陷报告
+description: 报告可复现的问题（不要填写真实令牌、私有 URL、日志原文或私人文件）
+title: "[Bug] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢反馈。提交前请移除访问令牌、完整私有地址、真实记录、日志原文与个人路径。安全漏洞请按 SECURITY.md 私下报告。
+  - type: input
+    id: version
+    attributes:
+      label: 版本与运行方式
+      placeholder: 例如 v0.2.0 源码运行 / npm start
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: 环境
+      placeholder: Windows 版本、Node.js 版本、手机系统与浏览器版本
+    validations:
+      required: true
+  - type: dropdown
+    id: network
+    attributes:
+      label: 联网方式
+      options:
+        - 同一可信局域网 / Wi‑Fi
+        - Tailscale 跨网
+        - 仅本机电脑端浏览器
+        - 不确定或其他
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+      description: 请描述你做了什么、实际看到什么、预期是什么；文字和截图请先脱敏。
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: 脱敏后的补充信息
+      description: 可选：终端错误摘要、是否可选 npm test 通过、哪些操作从未失败。不要粘贴真实令牌或完整日志。

@@ -1,0 +1,175 @@
+/* 手机端 v4：基础 CSS 中所有视觉定稿规则保持原样，仅状态/交互扩展。 */
+.files,.recs{max-height:216px;overflow-y:auto;overscroll-behavior:contain;padding:2px 4px 3px 1px;margin:-2px -4px -3px -1px}
+.screen{overflow-x:hidden}
+.queue{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;max-width:100%;align-items:center;gap:6px;padding:1px 1px 4px;min-height:0}
+.queue:empty{display:none}
+.queue .attach{flex:0 0 auto}
+.attach .a-name{max-width:78px}
+.attach .a-x{width:18px;height:18px;padding:0}
+.attach .a-x svg{width:8px;height:8px}
+.attach .a-ico svg{width:12px;height:12px}
+.attach .a-ico{display:grid;place-items:center;color:#555;background:rgba(255,255,255,.3)}
+.list-state{min-height:104px;border-radius:22px;padding:16px 12px;gap:6px}
+.list-state .state-icon{width:29px;height:29px}
+.list-state .state-title{font-size:12px}
+.list-state .state-sub{font-size:10.5px;max-width:210px}
+.list-state.loading .spinner{width:19px;height:19px}
+.row-open{border-radius:14px}
+.rec .x,.file .x{width:30px;height:30px}
+.file .newtag{padding:3px 7px;font-size:9px}
+.modal-backdrop{padding:16px}
+.modal{width:min(362px,calc(100vw - 30px));max-height:84vh;border-radius:34px}
+.modal-head{padding:24px 18px 10px 23px;gap:10px}
+.modal-head-copy{padding-top:3px}
+.modal-eyebrow{font-size:10px;letter-spacing:1.6px;margin-bottom:6px}
+.modal-title{font-size:19px;letter-spacing:.4px}
+.modal-close{width:36px;height:36px}
+.modal-close svg{width:15px;height:15px}
+.modal-meta{padding:0 23px 13px;font-size:11.5px;line-height:1.7}
+.modal-body{padding:1px 20px 17px;min-height:100px}
+.modal-stage{border-radius:23px;min-height:110px}
+.modal-stage img{max-height:42vh}
+.modal-stage video{max-height:42vh}
+.modal-stage.plain{min-height:164px;padding:23px 16px;gap:9px}
+.modal-stage.plain svg{width:50px;height:50px}
+.modal-stage.plain .plain-title{font-size:12.5px}
+.modal-stage.plain .plain-sub{font-size:10.8px}
+.modal-text{font-size:14px;line-height:1.85;border-radius:22px;padding:19px 20px;max-height:42vh}
+.modal-foot{padding:6px 22px 24px;gap:8px}
+.clay-btn{font-size:11.5px;padding:10px 17px;gap:6px}
+.clay-btn svg{width:13px;height:13px}
+.info-grid{grid-template-columns:1fr;gap:4px 0;padding:17px 19px;border-radius:22px;font-size:12px}
+.info-grid dt{font-size:10px;letter-spacing:1.1px;margin-top:8px}
+.info-grid dt:first-child{margin-top:0}
+.info-grid dd{line-height:1.6}
+.info-note{font-size:10.5px;line-height:1.7}
+.toast{bottom:22px!important;font-size:11.5px!important;padding:10px 17px!important;max-width:calc(100vw - 28px)!important}
+
+
+/* ===== 手机端定稿真实落地：基于原 v4 的定点改版，由已确认效果稿移植 ===== *//* v2：基于 v4 原稿做定点修改；不改原有字体、灰度 Clay Mono 质感和卡片语言。 */
+html{overflow-x:hidden}
+body{overflow-x:hidden;min-width:0}
+/* 1. 原版 .screen 固定 390px，窄屏会从右侧裁掉圆角；改为随视口收缩、390px 封顶。 */
+.screen{width:100%;max-width:440px}
+.hero{padding:24px 22px 26px}
+/* 最近传输预览条：缩小文字后重新排布两行字，增加行间、字间、文件名与「新」标记之间的空隙。 */
+.strip-copy{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:6px}
+.strip-label{font-size:10px;line-height:1.3;letter-spacing:1.65px;margin-bottom:0;color:#626262}
+.strip-value{font-size:16.5px;line-height:1.24;letter-spacing:.55px}
+.strip-value .name{max-width:142px}
+.strip .badge{height:18px;margin-left:9px;padding:0 8px;font-size:10px;letter-spacing:.8px}
+/* 时钟收小，给输入和传输状态让出视觉重心；同时避免原稿大时钟把右侧双钮挤出圆角。 */
+.headline{font-size:32px;gap:10px;letter-spacing:1px}
+.top-orbs{flex:0 0 auto}
+.ring-orb{flex:0 0 auto}
+/* 4. 原预览位（.side）移除后，把原发送 Dock 移入原 hero 的 lower 行。 */
+.lower{align-items:center;justify-content:flex-start;gap:12px}
+.hero .dock{flex:1;min-width:0;padding:0;border-radius:0;background:none;box-shadow:none;display:flex;align-items:stretch;gap:0}
+.hero .composer{flex:1;min-width:0;border-radius:32px;padding:12px 9px 10px 10px;gap:6px;min-height:152px;justify-content:space-between}
+.hero .composer .msg{height:auto;max-height:112px}
+.hero .queue{width:100%;padding:0 0 1px;margin:0}
+.hero .queue.has-overflow{-webkit-mask-image:linear-gradient(to right,#000 0,#000 calc(100% - 19px),transparent 100%);mask-image:linear-gradient(to right,#000 0,#000 calc(100% - 19px),transparent 100%)}
+.hero .composer .tools{gap:4px;padding-top:0}
+/* 2. 保留原回形针 .tool 的圆润软陶质感，改成唯一的「添加附件」胶囊；其余三键移除。 */
+.tool.add-tool{display:inline-flex;align-items:center;justify-content:center;gap:4px;width:auto;height:36px;padding:0 9px 0 8px;border-radius:999px;font-family:inherit;font-size:13px;font-weight:300;letter-spacing:.35px;color:#444;white-space:nowrap}
+.tool.add-tool svg{width:15px;height:15px;flex:0 0 auto;color:#555}
+.mini-send.busy,.mini-send:disabled{opacity:.48;filter:grayscale(.2);cursor:not-allowed}
+.tool.add-tool:disabled{opacity:.48;filter:grayscale(.2)}
+/* 5. 保留原 152px 时钟式软陶盘，只重做盘心待机/完成内容；发送中沿用原版真实百分比+进度弧。 */
+.dial.idle .dial-ticks{opacity:.22}
+.dial.idle .dial-label{color:#646464}
+.dial.idle .dial-num{display:grid;place-items:center;width:28px;height:28px;margin:7px 0 3px;font-size:0}
+.dial.idle #pct{display:none}
+.dial.idle .dial-num::after{content:"";display:block;width:15px;height:15px;border-radius:50%;background:radial-gradient(circle at 36% 30%,#858585 0%,#4d4d4d 44%,#242424 100%);box-shadow:inset 0 1px 1px rgba(255,255,255,.45),0 3px 5px rgba(0,0,0,.22),0 0 0 7px rgba(43,43,43,.055)}
+.dial.completed .dial-num{display:grid;place-items:center;width:46px;height:46px;margin:4px 0 1px;font-size:0;color:#1e9f59}
+.dial.completed .dial-num small{display:none}
+.dial.completed .dial-num svg{width:38px;height:38px;display:block;filter:drop-shadow(0 2px 2px rgba(0,0,0,.12))}
+.dial.completed .dial-ticks{opacity:.25}
+.dial.failed .dial-num{font-family:inherit;font-weight:300}
+/* 附件横排沿用 v4 的横向滚动胶囊。 */
+.hero .attach{flex:0 0 auto}
+/* 窄屏完整保留原布局：缩小的是留白和盘径，不裁切右侧。 */
+@media (max-width:379px){
+  .screen{padding:19px 15px 26px}
+  .hero{padding:23px 20px 25px}
+  .brandline{gap:7px;letter-spacing:1.15px;font-size:11.5px}
+  .brandline .conn{letter-spacing:1.15px}
+  .brandline .net-pill{padding:0 8px;letter-spacing:.85px;font-size:10px}
+  .headline{font-size:29px;gap:8px;letter-spacing:.7px}
+  .ring-orb{width:33px;height:33px}
+  .ring-orb + .ring-orb{margin-left:6px}
+  .strip{padding-left:17px;padding-right:7px}
+  .strip-value .name{max-width:120px}
+  .orb{width:38px;height:38px}
+  .orb svg{width:17px;height:17px}
+  .lower{gap:10px}
+  .dial{width:140px;height:140px;flex-basis:140px}
+  .dial-ring{width:140px;height:140px}
+  .dial::before{inset:15px}
+  .dial-ticks{inset:25px}
+  .hero .composer{min-height:140px;padding:11px 8px 9px 9px;border-radius:30px}
+  .hero .composer .msg{font-size:14px;letter-spacing:.25px}
+  .tool.add-tool{height:34px;padding:0 7px;gap:3px;font-size:12.3px;letter-spacing:.2px}
+  .tool.add-tool svg{width:14px;height:14px}
+  .hero .mini-send{width:34px;height:34px}
+  .hero .mini-send svg{width:15px;height:15px}
+  .dial-label{letter-spacing:2.1px}
+  .dial-sub{letter-spacing:.65px}
+}
+
+/* 真机安全区适配（以用户 iPhone 1320×2868 截图 / 440×956 CSS像素为基准）。
+   屏宽390–440自然铺满、更大屏封顶440；原390及以下字级/盘径/圆钮尺寸保持。
+   顶部：原生主题色是均匀#e1e1e1；页面最上方也用同一颜色，径向柔光从页面内部才开始，原生区与网页之间没有颜色台阶。
+   底部：触屏只在正常文档流内留出浮动工具栏净空；不使用fixed遮罩覆盖原生栏，避免真机可视视口与布局视口底边不同造成雾条。 */
+:root{
+  --fit-top:22px;--fit-bottom:30px;--fit-gutter:17px;
+  --fit-canvas:radial-gradient(120% 50% at 50% 45%,rgba(255,255,255,.28) 0%,rgba(255,255,255,0) 70%),linear-gradient(180deg,#e1e1e1 0%,#dedede 28%,#d7d7d7 60%,#d0d0d0 100%);
+}
+html,body{
+  background-color:#e1e1e1;
+  background-image:var(--fit-canvas);
+  background-attachment:fixed;
+  background-size:cover;
+}
+body{min-height:100vh;min-height:100dvh}
+.screen{
+  padding-top:calc(var(--fit-top) + env(safe-area-inset-top,0px));
+  padding-bottom:calc(var(--fit-bottom) + env(safe-area-inset-bottom,0px));
+  padding-left:calc(var(--fit-gutter) + env(safe-area-inset-left,0px));
+  padding-right:calc(var(--fit-gutter) + env(safe-area-inset-right,0px));
+}
+.toast{bottom:calc(26px + env(safe-area-inset-bottom,0px))!important}
+@media (max-width:379px){
+  :root{--fit-top:19px;--fit-bottom:26px;--fit-gutter:15px}
+}
+/* 底部广告位：默认 inert 且 hidden，无素材零占位；有素材时由广告桥接脚本先定高/定宽高比再加载沙箱内容。 */
+.ad-slot{position:relative;flex:0 0 auto;width:100%;margin:0;padding:0;overflow:hidden;border-radius:24px;background:linear-gradient(145deg,#e3e3e3,#d6d6d6);box-shadow:inset 0 1px 0 rgba(255,255,255,.55);isolation:isolate}
+.ad-slot[hidden]{display:none!important}
+.ad-slot>iframe{display:block;width:100%;height:100%;border:0;background:transparent}
+.ad-slot.is-loading>iframe{opacity:0}
+.ad-slot.is-ready>iframe{opacity:1;transition:opacity .18s ease}
+.ad-slot-label{position:absolute;z-index:1;top:7px;left:9px;padding:2px 6px;border-radius:999px;background:rgba(240,240,240,.72);color:#666;font-size:9px;font-weight:400;line-height:1.25;letter-spacing:.8px;pointer-events:none;user-select:none;-webkit-user-select:none}
+/* 仅 demo:true 使用的可信内置预览卡，直接铺在已预留的广告外框内，不经iframe、不加载外部素材。 */
+.ad-demo{width:100%;height:100%;box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:12px;background:linear-gradient(135deg,#edf2f3 0%,#dfece6 100%);color:#3c4d4c;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+.ad-demo-mark{flex:0 0 auto;width:30px;height:30px;border-radius:11px;background:rgba(255,255,255,.74);box-shadow:0 2px 8px rgba(79,105,99,.1);display:flex;align-items:center;justify-content:center;color:#647d76;font-size:12px;letter-spacing:.5px}
+.ad-demo-copy{display:flex;flex-direction:column;gap:4px;line-height:1.15}
+.ad-demo-copy b{font-size:15px;font-weight:500;letter-spacing:.5px}
+.ad-demo-copy small{font-size:10px;font-weight:400;letter-spacing:1.1px;color:rgba(60,77,76,.6)}
+
+@media (hover:none) and (pointer:coarse){
+  /* 真机改用内部滚动应用壳。iOS Safari 的fixed底边锚在实际布局视口下缘（此用户设备约897CSS，原生工具栏在其下方），不是956设备底边。
+     让唯一的滚动容器.screen固定在布局视口内：内容滚到壳底即止，原生工具栏不再叠在滚动文字上；壳底只留max(12px,env(bottom))，不再堆94px空带。
+     顶部仍用max(10px,env(top))，在刘海/状态栏安全区之后才开始第一张卡。禁止再用伪元素遮罩修补原生栏。
+     overscroll-behavior:none配合app.js的guardTouchOverscroll：真机仅顶部下拉仍会弹性回弹露浏览器底色，故在顶/底边界向外的手势上preventDefault，不改变正常滚动。 */
+  html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+  body{min-height:100%;min-height:100dvh}
+  .screen{
+    position:fixed;top:0;right:0;bottom:0;left:0;margin:0 auto;
+    width:100%;max-width:440px;height:auto;min-height:0;
+    overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:none;
+    padding-top:max(10px,env(safe-area-inset-top,0px));padding-bottom:max(12px,env(safe-area-inset-bottom,0px));
+  }
+  .toast{bottom:max(16px,env(safe-area-inset-bottom,0px))!important}
+}
+/* 手机文字预览：复制按钮沿用与电脑端相同的软陶胶囊，成功短暂转绿；失败时长按原文手动复制。 */
+.clay-btn.copy-btn.copied{color:#177a4c}

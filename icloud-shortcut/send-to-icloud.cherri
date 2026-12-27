@@ -1,0 +1,93 @@
+// 手机 "共享" → iCloud 云盘/手机发送 → Windows iCloud 自动同步
+// 目标：文字/链接分别保存为独立 .txt；图片/视频作为独立文件保存。
+// 构建提醒：rawAction 的内嵌字典会被 Cherri 写成 WFDictionaryFieldValue，
+// 不能直接作为 Save File 的 WFFolder。请使用同目录 build_final.py 构建；
+// 它会在编译后把两处 WFFolder 修正为原生 WFDocumentReference，再调用签名服务。
+#include 'actions/calendar'
+#include 'actions/text'
+#include 'actions/images'
+#define name 发送到iCloud手机发送
+#define inputs text, url, image, media, photomedia
+#define from sharesheet
+#define noinput getclipboard
+
+// 每次运行生成一个毫秒级时间戳；循环内再拼随机数和序号，避免覆盖。
+@stamp = formatTimestamp(CurrentDate, "Custom", "None", "yyyyMMdd-HHmmss-SSS")
+@items = ShortcutInput
+@saved = 0
+
+for item in @items {
+    @kind = typeOf(item)
+    @k = lowercase(@kind)
+    // 文字和 URL：统一取纯文本，写成独立 .txt。
+    @isText = false
+    if @k contains "text" || @k contains "文本" || @k contains "文字" || @k contains "純文字" || @k contains "纯文字" {
+        @isText = true
+    }
+    @isURL = false
+    if @k contains "url" || @k contains "网址" || @k contains "網址" || @k contains "链接" || @k contains "連結" {
+        @isURL = true
+    }
+    // 兼容不同语言/版本的“获取类型”名称。
+    @isImage = false
+    if @k contains "image" || @k contains "photo" || @k contains "图像" || @k contains "圖像" || @k contains "图片" || @k contains "圖片" || @k contains "照片" || @k contains "图片" {
+        @isImage = true
+    }
+    @isVideo = false
+    if @k contains "video" || @k contains "movie" || @k contains "media" || @k contains "视频" || @k contains "視頻" || @k contains "影片" || @k contains "媒体" || @k contains "媒體" {
+        @isVideo = true
+    }
+
+    @rnd = randomNumber(100000, 999999)
+    @suffix = "{@stamp}_{@rnd}_{RepeatIndex}"
+    if @isText || @isURL {
+        @txt = getText(item)
+        @saveName = "文字_{@suffix}.txt"
+        if @isURL { @saveName = "链接_{@suffix}.txt" }
+        rawAction("is.workflow.actions.documentpicker.save", {
+            "WFInput": @txt,
+            "WFAskWhereToSave": false,
+            "WFSaveFileOverwrite": false,
+            "WFFileDestinationPath": @saveName,
+            "WFFolder": {
+                "filename": "手机发送",
+                "displayName": "手机发送",
+                "fileLocation": {
+                    "WFFileLocationType": "iCloud",
+                    "fileProviderDomainID": "com.apple.CloudDocs.MobileDocumentsFileProvider",
+                    "relativeSubpath": "com~apple~CloudDocs/手机发送"
+                }
+            }
+        })
+    } else {
+        // 图片/视频：保留原文件内容，以“类型_时间_随机数_序号.原扩展名”命名。
+        @payload = item
+        @prefix = "文件"
+        if @isImage { @prefix = "图片" }
+        if @isVideo { @prefix = "视频" }
+        @ext = getImageDetail(@payload, "File Extension")
+        @saveName = "{@prefix}_{@suffix}.{@ext}"
+        if !@ext {
+            @origName = getName(@payload)
+            @saveName = "{@prefix}_{@suffix}_{@origName}"
+        }
+        rawAction("is.workflow.actions.documentpicker.save", {
+            "WFInput": @payload,
+            "WFAskWhereToSave": false,
+            "WFSaveFileOverwrite": false,
+            "WFFileDestinationPath": @saveName,
+            "WFFolder": {
+                "filename": "手机发送",
+                "displayName": "手机发送",
+                "fileLocation": {
+                    "WFFileLocationType": "iCloud",
+                    "fileProviderDomainID": "com.apple.CloudDocs.MobileDocumentsFileProvider",
+                    "relativeSubpath": "com~apple~CloudDocs/手机发送"
+                }
+            }
+        })
+    }
+    @saved += 1
+}
+// 可选择保留静默完成；取消下一行注释即可在结束时提示保存数量。
+// show("已保存 {@saved} 项到 iCloud 云盘的手机发送文件夹")

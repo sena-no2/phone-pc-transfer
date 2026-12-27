@@ -1,0 +1,25 @@
+{
+  "name": "phone-pc-transfer",
+  "version": "0.2.0",
+  "private": true,
+  "description": "红豆传输：在 Windows 上本地运行的轻量文字、图片与文件双向互传服务，手机用浏览器直接访问。",
+  "license": "MIT",
+  "main": "src/server.cjs",
+  "scripts": {
+    "start": "node src/server.cjs",
+    "test": "node --test tests/integration.test.cjs tests/real-functions.test.cjs",
+    "check:release": "node scripts/check-release.cjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "author": "sena-no2",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sena-no2/phone-pc-transfer.git"
+  },
+  "homepage": "https://github.com/sena-no2/phone-pc-transfer#readme",
+  "bugs": {
+    "url": "https://github.com/sena-no2/phone-pc-transfer/issues"
+  }
+}
