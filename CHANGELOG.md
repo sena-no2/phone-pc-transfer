@@ -17,6 +17,7 @@
 - **一套仓库，两种方案（本次整合）**：公开树并入原版 iCloud 快捷指令工程（脱敏说明、源码、构建/签名助手、已签名产物与 SHA-256 清单），保留原版必备的 iCloud 通道；浏览器直传版降为明确标注的可选方案，两者不混用步骤。
 - **让 AI 帮我安装**：新增根 README 首屏两方案对照与两段独立的可复制 AI 指令、[AI 部署助手](docs/AI部署助手.md) 专页；离线产品介绍页首屏新增金色按钮与原生弹窗，可切换「原版 · iCloud」/「可选 · 浏览器直传版」，各自复制全文，支持键盘、移动端内部滚动、Clipboard API 与旧式 `execCommand` 降级，失败时选中文字并提示手动复制。该整合新增文档/介绍页交互和发布检查，不改变浏览器版服务端运行时功能。
 - **文档与发布工具**：安装说明、图文教程、开源说明书与验证摘要分别标明所属方案；许可说明补充原版工程与 Apple、Shortcuty、Cherri 等第三方边界；发布检查纳入原版哈希和脱敏扫描。
+- **English documentation**：新增 [English README](README.en.md)、[English quick start](docs/en/QUICKSTART.md)、[英文图文安装教程](https://sena-no2.github.io/phone-pc-transfer/en/installation.html) 与 [Security boundaries and known limitations](docs/en/SECURITY_AND_LIMITATIONS.md)，并发布 [英文文档首页](https://sena-no2.github.io/phone-pc-transfer/en/)。英文教程包含八步图文、Node.js 官方下载入口说明、桌面与手机英文界面真实截图（合成数据）、验收清单和六张排障卡，纯静态自包含，无外部字体、脚本或 CDN。中文 README 与文档站增加 English 入口；功能与运行时行为不变。
 - **官方在线图文文档站**：启用 GitHub Pages 托管 `docs/` 静态页面，新增 [文档首页](https://sena-no2.github.io/phone-pc-transfer/)。README 与各说明中原本指向仓库 HTML 源码的入口改为在线图文教程和界面展示；两份 HTML 内置导航同步区分「在线渲染的页面」与「GitHub 上的 Markdown 说明」，离线副本仍保留在 `docs/`。
 - **跨平台换行与远程验证**：新增 `.gitattributes` 固定文本文件以 LF 检出；真实接口测试在比对多行界面契约前统一 CRLF，避免 Windows Runner 的自动换行转换造成误报。发布卫生脚本忽略正常的 `.git` 元数据目录，仍拦截其他被忽略的构建产物。
 

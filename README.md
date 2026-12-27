@@ -1,5 +1,7 @@
 # 红豆传输 · 一套仓库，两种互传方案
 
+**简体中文** | [English](README.en.md)
+
 **两端之间，随手一传。** 先选你要的传法，再安装。 本项目提供两套独立方案：GPT 留下的**原版 iCloud 快捷指令**，以及可选的**浏览器直传版**。
 
 > **v0.2.0 开源预览 · MIT License**。原版是已签名的快捷指令工程，做过静态检查但尚未真机验收；浏览器版是源码运行预览，尚无重建好的 Windows 一键安装器。验证边界见 [验证与已知限制](docs/验证与已知限制.md)。
@@ -131,6 +133,8 @@ node src/access.cjs --open-pc
 ### 文档索引
 
 > 在线文档站：[https://sena-no2.github.io/phone-pc-transfer/](https://sena-no2.github.io/phone-pc-transfer/)。`docs/` 里的 `.html` 是网页源码，GitHub 代码视图只会按文本显示；请用下表的「在线」入口阅读渲染后的图文页面。
+>
+> **English documentation:** [English README](README.en.md) · [Quick start](docs/en/QUICKSTART.md) · [Illustrated setup guide](https://sena-no2.github.io/phone-pc-transfer/en/installation.html) · [Security boundaries and known limitations](docs/en/SECURITY_AND_LIMITATIONS.md)
 
 | 文档 | 适用方案 | 用途 |
 | --- | --- | --- |
