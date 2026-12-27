@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>红豆传输 · 文档与界面预览</title>
+<style>
+:root{--paper:#f4efe2;--paper-deep:#ebe4d3;--card:#fffdf6;--ink:#1d2e27;--muted:#5e7066;--line:rgba(29,46,39,.13);--forest:#164438;--forest-soft:#286657;--berry:#b62a5b;--gold:#d7ad63}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;color:var(--ink);background:radial-gradient(1100px 580px at 86% -8%,rgba(215,173,99,.24),transparent 68%),radial-gradient(900px 540px at -6% 28%,rgba(40,102,87,.11),transparent 72%),var(--paper);font-family:"Microsoft YaHei UI","PingFang SC","Noto Sans SC",system-ui,-apple-system,sans-serif;line-height:1.75;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+.wrap{width:min(1080px,calc(100% - 44px));margin:auto}
+header{padding:34px 0 22px;display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:13px;text-decoration:none}
+.mark{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;background:linear-gradient(145deg,#ff6b8c,#bd2258);color:#fff6e4;font-weight:900;font-size:15px;letter-spacing:-.4px;box-shadow:0 8px 18px rgba(182,42,91,.23),inset 0 1px 0 rgba(255,255,255,.32)}
+.brand strong{display:block;font-size:18px;line-height:1.3;letter-spacing:.08em}
+.brand small{display:block;color:var(--muted);font-size:11px;letter-spacing:.18em;margin-top:2px}
+.top-link{text-decoration:none;color:var(--forest);font-weight:700;font-size:14px;border:1px solid var(--line);border-radius:999px;padding:8px 17px;background:rgba(255,253,246,.65)}
+.hero{padding:58px 0 36px;max-width:850px}
+.eyebrow{font-size:12px;letter-spacing:.22em;color:var(--forest-soft);font-weight:800;margin:0 0 16px}
+h1{font-family:"Songti SC","STSong","SimSun",serif;font-weight:700;font-size:clamp(38px,6vw,72px);line-height:1.16;letter-spacing:-.035em;margin:0 0 22px}
+h1 em{font-style:normal;color:var(--berry)}
+.lead{font-size:clamp(16px,1.8vw,19px);color:var(--muted);max-width:710px;margin:0}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;margin:12px 0 46px}
+.card{position:relative;overflow:hidden;display:flex;flex-direction:column;background:rgba(255,253,246,.9);border:1px solid rgba(29,46,39,.12);border-radius:28px;padding:32px;box-shadow:0 22px 52px rgba(54,48,31,.09);text-decoration:none;transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease}
+.card:hover,.card:focus-visible{transform:translateY(-4px);box-shadow:0 28px 60px rgba(54,48,31,.15);border-color:rgba(40,102,87,.36);outline:none}
+.card:focus-visible{outline:3px solid var(--gold);outline-offset:4px}
+.card::after{content:"";position:absolute;width:170px;height:170px;border-radius:50%;right:-50px;top:-63px;background:radial-gradient(circle at 40% 60%,rgba(215,173,99,.32),rgba(215,173,99,0) 70%);pointer-events:none}
+.card.install{background:linear-gradient(155deg,#1b4d40,#123a30);color:#fffdf6;border-color:rgba(255,255,255,.08)}
+.card.install .num{color:#efd18d}
+.card.install h2{color:#fffdf6}
+.card.install p{color:rgba(255,253,246,.79)}
+.card.install .tags span{border-color:rgba(255,255,255,.18);background:rgba(255,255,255,.07);color:#f8f1df}
+.card.install .go{background:#fff8e6;color:var(--forest);box-shadow:0 8px 22px rgba(0,0,0,.16)}
+.num{font-size:12px;font-weight:800;letter-spacing:.2em;color:var(--forest-soft);margin-bottom:23px}
+.card h2{font-family:"Songti SC","STSong","SimSun",serif;font-size:clamp(26px,3.3vw,38px);line-height:1.25;margin:0 0 14px;letter-spacing:-.02em;color:var(--ink)}
+.card p{margin:0 0 21px;color:var(--muted);font-size:15px;flex:1}
+.tags{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:27px}
+.tags span{font-size:12px;font-weight:600;border:1px solid var(--line);border-radius:999px;padding:4px 11px;color:var(--forest-soft);background:rgba(255,255,255,.5)}
+.go{align-self:flex-start;background:var(--forest);color:#fffdf6;border-radius:999px;font-weight:800;font-size:14px;padding:10px 19px;box-shadow:0 8px 20px rgba(22,68,56,.17)}
+.more{background:rgba(255,253,246,.58);border:1px solid var(--line);border-radius:24px;padding:26px 30px;display:flex;align-items:center;justify-content:space-between;gap:22px;flex-wrap:wrap;margin-bottom:38px}
+.more h3{margin:0 0 5px;font-size:16px;letter-spacing:.02em}
+.more p{margin:0;color:var(--muted);font-size:13px}
+.links{display:flex;gap:9px;flex-wrap:wrap}
+.links a{font-size:13px;font-weight:700;text-decoration:none;padding:7px 14px;border-radius:999px;border:1px solid rgba(29,46,39,.16);background:rgba(255,253,246,.8)}
+.links a:hover,.links a:focus-visible{border-color:var(--forest-soft);color:var(--forest)}
+footer{border-top:1px solid var(--line);padding:22px 0 42px;display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;color:var(--muted);font-size:12px;letter-spacing:.03em}
+footer a{font-weight:700;color:var(--forest);text-decoration:none}
+@media(max-width:760px){.wrap{width:min(100% - 30px,1080px)}header{padding-top:22px}.hero{padding:38px 0 28px}.cards{grid-template-columns:1fr;gap:16px;margin-bottom:28px}.card{padding:26px;border-radius:23px}.more{padding:22px;align-items:flex-start;flex-direction:column;gap:15px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.card{transition:none}.card:hover{transform:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<a class="brand" href="index.html" aria-label="红豆传输文档首页"><span class="mark" aria-hidden="true">GO!</span><span><strong>红豆传输</strong><small>HONGDOU TRANSFER · DOCS</small></span></a>
+<a class="top-link" href="https://github.com/sena-no2/phone-pc-transfer">GitHub 仓库 ↗</a>
+</header>
+<main>
+<section class="hero">
+<p class="eyebrow">V0.2.0 · 开源预览文档站</p>
+<h1>先看怎么装，<br>再看用起来<em>是什么样。</em></h1>
+<p class="lead">可选方案「浏览器直传版」的官方在线说明。手机不用装 App，电脑从源码运行一个本地服务；全程不依赖 iCloud。</p>
+</section>
+<section class="cards" aria-label="主要文档">
+<a class="card install" href="图文安装教程.html">
+<span class="num">01 / SETUP GUIDE</span>
+<h2>图文安装教程</h2>
+<p>从确认 Windows 与 Node.js 环境，到启动服务、打开手机页面并完成第一次真实收发。八步配图，跟着做即可。</p>
+<div class="tags"><span>Windows 10/11 x64</span><span>Node.js 20+</span><span>零第三方依赖</span></div>
+<span class="go">打开图文教程 →</span>
+</a>
+<a class="card preview" href="软件界面展示.html">
+<span class="num">02 / INTERFACE TOUR</span>
+<h2>软件界面展示</h2>
+<p>先看电脑端工作台、手机收发页、中英文界面与真实反馈。首屏还能一键复制两套方案的 AI 安装指令。</p>
+<div class="tags"><span>电脑 Clay Mono 工作台</span><span>手机中 / 英文</span><span>真实界面截图</span></div>
+<span class="go">查看界面展示 →</span>
+</a>
+</section>
+<section class="more">
+<div><h3>想读得更细？</h3><p>完整步骤、安全边界与已知限制都在 GitHub 仓库中，随源码持续更新。</p></div>
+<nav class="links" aria-label="更多项目文档">
+<a href="https://github.com/sena-no2/phone-pc-transfer/blob/main/docs/安装说明.md">安装说明</a>
+<a href="https://github.com/sena-no2/phone-pc-transfer/blob/main/docs/开源说明书.md">开源说明书</a>
+<a href="https://github.com/sena-no2/phone-pc-transfer/blob/main/docs/AI部署助手.md">AI 部署助手</a>
+<a href="https://github.com/sena-no2/phone-pc-transfer/blob/main/docs/验证与已知限制.md">验证与已知限制</a>
+</nav>
+</section>
+</main>
+<footer><span>v0.2.0 开源预览 · MIT License · 当前从源码运行，暂无 Windows 一键安装器</span><span><a href="https://github.com/sena-no2/phone-pc-transfer">返回 GitHub 仓库 ↗</a></span></footer>
+</div>
+</body>
+</html>
