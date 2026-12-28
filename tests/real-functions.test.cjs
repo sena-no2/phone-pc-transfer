@@ -62,10 +62,16 @@ test('真实双向接口：定稿页面、SSE逐字节进度、失败重试、�
         assert.equal(txt.includes('id="deskMenu"'), false); assert.ok(txt.includes('data-side="phone"'));
         assert.deepEqual([...txt.matchAll(/<button class="tool(?: add-tool)?" type="button" data-kind="([^"]+)"/g)].map(m => m[1]), ['attach'], '手机端定稿也只保留唯一附件入口');
         assert.equal((txt.match(/<button class="tool add-tool"/g) || []).length, 1); assert.ok(txt.includes('<span class="add-label">添加附件</span>'));
+        // 手机拍照发电脑：独立可见入口，不取代原附件按钮；使用标准 accept/capture 请求相机，不声称能点名某个第三方 App。
+        assert.ok(txt.includes('class="capture-action" id="cameraBtn" type="button"'), '手机端应有独立可见的拍照发电脑入口');
+        assert.ok(txt.includes('<strong>拍照发电脑</strong><small>拍完自动发送到电脑接收文件夹</small>'), '拍照入口应明确告知拍完自动发送到接收文件夹');
+        assert.ok(txt.includes('<input type="file" id="cameraPicker" accept="image/*" capture="environment" hidden tabindex="-1" aria-label="手机相机拍照">'), '拍照输入需使用标准 accept=image/*、capture=environment、单文件');
+        assert.equal((txt.match(/id="cameraBtn"/g) || []).length, 1); assert.equal((txt.match(/<button class="tool(?: add-tool)?" type="button" data-kind=/g) || []).length, 1, '新增拍照入口不得改变原附件与发送钮枚举');
+        assert.ok(txt.includes('.capture-action{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;'), '拍照入口至少 48px 高，并有独立布局，不与原胶囊挤压');
         assert.equal(txt.includes('id="coverFallback"'), false, '手机端真实移除侧预览位及旧箭头等 DOM'); assert.equal(txt.includes('class="cap-title"'), false);
         assert.ok(txt.includes('.headline{font-size:32px;gap:10px;letter-spacing:1px}')); assert.ok(txt.includes('.headline{font-size:29px;gap:8px;letter-spacing:.7px}'));
         assert.ok(txt.includes('.screen{width:100%;max-width:440px}'), '真机440 CSS宽自然铺满，保留390/360外不产生多余右边框'); assert.ok(txt.includes('.tool.add-tool{display:inline-flex;'));
-        assert.ok(/<div class="lower">[\s\S]*?<section class="clay dock" id="dock"[\s\S]*?<\/section>\s*<\/div>\s*<\/section>\s*<section class="clay list-card" id="inboxSection"/.test(txt), '发送卡真实移入 hero lower');
+        assert.ok(/<div class="lower">[\s\S]*?<section class="clay dock" id="dock"[\s\S]*?<\/section>\s*<\/div>\s*<button class="capture-action" id="cameraBtn"[\s\S]*?<\/button>\s*<\/section>\s*<section class="clay list-card" id="inboxSection"/.test(txt), '发送卡真实移入 hero lower，拍照入口位于同一主卡片的输入坞之后');
         // 手机页脚只留品牌与真实设备型号；不闪现读取状态占位，也不显示账号未知或连接方式注释。
         assert.ok(txt.includes('<p class="foot" id="foot" aria-label="设备信息"><span class="foot-brand">红豆传输</span><span class="foot-sep"> · </span><span class="foot-device" id="deviceModel">读取设备信息…</span><span class="foot-sep" hidden> · </span><span class="foot-account" id="deviceName" hidden></span></p>'));
         assert.equal(txt.includes('账号未知'), false); assert.equal(txt.includes('浏览器直连'), false); assert.equal(txt.includes('读取连接状态'), false);
@@ -76,9 +82,39 @@ test('真实双向接口：定稿页面、SSE逐字节进度、失败重试、�
         for (const rule of ['background-attachment:fixed;', 'body{min-height:100vh;min-height:100dvh}', '--fit-top:22px;--fit-bottom:30px;--fit-gutter:17px', 'padding-top:calc(var(--fit-top) + env(safe-area-inset-top,0px));', 'padding-bottom:calc(var(--fit-bottom) + env(safe-area-inset-bottom,0px));', 'padding-left:calc(var(--fit-gutter) + env(safe-area-inset-left,0px));', '@media (hover:none) and (pointer:coarse){', '.toast{bottom:calc(26px + env(safe-area-inset-bottom,0px))!important}', '--fit-top:19px;--fit-bottom:26px;--fit-gutter:15px']) assert.ok(txt.includes(rule), '真机安全区规则：' + rule);
       }
     }
+    const mobileCssPage = (await req(phoneBase)).body.toString('utf8'); for (const marker of ['/* 手机列表滚动流畅度：接收/发送列表不再各自成为 max-height:216px 的嵌套滚动区。', '.files,.recs{max-height:none;height:auto;overflow:visible;overscroll-behavior:auto}', '.files>.file,.recs>.rec{animation:none}', '.thumb img{filter:none}', '.file{box-shadow:0 1px 2px rgba(0,0,0,.11), inset 0 1px 0 rgba(255,255,255,.52)}']) assert.ok(mobileCssPage.includes(marker), '手机平滑滚动性能契约：' + marker);
     const js = await req(pcBase + '/assets/app.js'); assert.equal(js.status, 200); assert.ok(js.body.toString('utf8').includes('/api/events')); assert.equal(js.body.toString('utf8').includes('toggleFavorite'), false);
     const jsText = js.body.toString('utf8'); assert.ok(jsText.includes('function copyTextButton')); assert.ok(jsText.includes("if (rec.type === 'text' && copySource !== null) el.modalFoot.appendChild(copyTextButton(copySource));")); assert.equal(jsText.includes("if (IS_PC && rec.type === 'text' && copySource !== null)"), false); assert.ok(jsText.includes("if (fullText.length) copySource = fullText;")); assert.ok(jsText.includes("if (t.status === 'completed')")); assert.equal(jsText.includes("if (IS_PC && t.status === 'completed')"), false);
     for (const marker of ['if (!el.coverArt) return;', "var cap = IS_PC ? MAX_INPUT : 112;", 'function updateQueueOverflow()']) assert.ok(jsText.includes(marker), '手机定稿脚本适配：' + marker);
+    // 手机拍照自动发送：标准相机捕获 → 既有真实上传/提交管线；只有没有旧草稿才自动发送，已有草稿必须由用户确认。
+    assert.ok(jsText.includes("'dock','queue','msg','filePicker','cameraBtn','cameraPicker','sendBtn'"), '拍照按钮与捕获输入必须纳入 DOM 引用初始化');
+    assert.ok(jsText.includes('"拍照发电脑": "Take a photo"') && jsText.includes('"拍完自动发送到电脑接收文件夹": "Sends to your PC inbox automatically"'), '手机英文界面需包含拍照入口与自动发送说明');
+    const camStart = jsText.indexOf('  function openCamera() {'), camEnd = jsText.indexOf('  function setSendingUI(on) {', camStart); assert.ok(camStart > 0 && camEnd > camStart, '拍照与拍后处理函数应位于设置发送状态之前');
+    const camCode = jsText.slice(camStart, camEnd);
+    for (const marker of ["if (sending || !el.cameraBtn || !el.cameraPicker) return;", "el.cameraPicker.setAttribute('accept', 'image/*'); el.cameraPicker.setAttribute('capture', 'environment'); el.cameraPicker.multiple = false; el.cameraPicker.value = ''; el.cameraPicker.click();"]) assert.ok(camCode.includes(marker), '点击拍照必须请求系统原生后置相机：' + marker);
+    assert.ok(jsText.includes("el.cameraBtn.addEventListener('click', openCamera); el.cameraPicker.addEventListener('change', onCameraCapture);"), '拍照按钮与相机返回事件必须真正绑定');
+    const capBody = camCode.slice(camCode.indexOf('  async function onCameraCapture() {'));
+    for (const marker of ["var chosen = Array.prototype.slice.call(el.cameraPicker.files || []); el.cameraPicker.value = '';", 'var autoSend = !el.msg.value && pending.length === 0;', "await addFiles([chosen[0]], 'image', { quiet: true });", 'var captured = pending.length > 0 && pending[pending.length - 1].file === chosen[0];', 'if (!captured) return;', 'await sendDraft();', '当前已有未发送草稿']) assert.ok(capBody.includes(marker), '拍后自动发送契约：' + marker);
+    assert.ok(capBody.indexOf('var autoSend') < capBody.indexOf('await addFiles'), '必须在把照片加入队列前判断是否原本为空草稿');
+    const autoBranch = capBody.slice(capBody.indexOf('if (autoSend) {'), capBody.indexOf('} else {')); const draftBranch = capBody.slice(capBody.indexOf('} else {'), capBody.lastIndexOf('}\n  function') > 0 ? capBody.length : capBody.length);
+    assert.ok(autoBranch.includes('await sendDraft();') && autoBranch.indexOf('toast(') < autoBranch.indexOf('await sendDraft();'), '空草稿：照片一返回即提示并自动调用真发送');
+    assert.equal(draftBranch.includes('sendDraft('), false, '已有未发送草稿：只追加待拍照片到队列，绝不自动发送旧草稿');
+    assert.ok(jsText.includes("if (el.cameraBtn) { el.cameraBtn.disabled = on; el.cameraBtn.setAttribute('aria-busy', on ? 'true' : 'false'); }"), '发送中应禁用并标记拍照入口，完成后恢复');
+    assert.ok((jsText.match(/options && options\.quiet/g) || []).length === 2, '普通添加附件仍保留原提示，拍照路径静默入队以避免与自动发送反馈冲突');
+    // iOS 下载回归：不能把当前应用页顶层导航到附件（会被系统文件预览接管，缺少返回入口）。
+    assert.ok(jsText.includes("var IS_IOS = /iPad|iPhone|iPod/i.test(navigator.userAgent || '') || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);"), '需识别 iPhone/iPad 与 iPadOS 桌面 UA');
+    const iosDlStart = jsText.indexOf('  function downloadButton(rec) {');
+    const iosSaveFn = jsText.indexOf('  async function saveOnIOS(rec, btn) {', iosDlStart);
+    const iosDlEnd = jsText.indexOf('  // ---------- 两端文字预览', iosDlStart);
+    assert.ok(iosDlStart > 0 && iosSaveFn > iosDlStart && iosDlEnd > iosSaveFn); const iosButton = jsText.slice(iosDlStart, iosSaveFn); const iosSaver = jsText.slice(iosSaveFn, iosDlEnd);
+    assert.ok(iosButton.includes("if (IS_IOS) {") && iosButton.includes("document.createElement('button')") && iosButton.includes("saveOnIOS(rec, b)"), 'iOS 分支必须用按钮保留当前页面，不得直接渲染附件链接');
+    for (const marker of ["cache: 'no-store'", "typeof navigator.share === 'function'", 'navigator.canShare({ files: [file] })', 'await navigator.share({ files: [file], title: name })', "shareError.name === 'AbortError'", 'var blobUrl = URL.createObjectURL(blob)', 'a.download = name', "toast(L('已取消保存，当前页面保持不变。'"]) assert.ok(iosSaver.includes(marker), 'iOS 保页下载契约：' + marker);
+    for (const forbidden of ['location.href', 'location.assign', 'location.replace', 'window.location', 'window.open']) assert.equal(iosSaver.includes(forbidden), false, 'iOS 保存过程不得导航或替换当前应用页：' + forbidden);
+    // 主屏幕图标是独立 WebClip：系统分享不可用时不得再触发 Blob/附件下载，只能在页内引导，保留关闭返回入口。
+    assert.ok(jsText.includes("navigator.standalone === true || !!(window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)"), '需识别 iOS 主屏幕 standalone WebClip');
+    const standaloneGuard = iosSaver.indexOf('if (IS_IOS_STANDALONE) {'), blobFallback = iosSaver.indexOf('var blobUrl = URL.createObjectURL(blob)'); assert.ok(standaloneGuard > 0 && blobFallback > standaloneGuard, '主屏幕模式必须在 Blob 回退之前拦截');
+    const standaloneBranch = iosSaver.slice(standaloneGuard, blobFallback); assert.ok(standaloneBranch.includes('return;') && standaloneBranch.includes('请长按上方的图片') && !standaloneBranch.includes('createObjectURL') && !standaloneBranch.includes('a.click()'), 'standalone 只能页内引导，不能触发下载导航');
+
     assert.ok(jsText.includes("function initAdSlots()"), '安全广告位脚本契约：' + "function initAdSlots()");
     assert.ok(jsText.includes("var adSlots = {};"), '安全广告位脚本契约：' + "var adSlots = {};");
     assert.ok(jsText.includes("if (!cfg || cfg.enabled !== true) return false;"), '安全广告位脚本契约：' + "if (!cfg || cfg.enabled !== true) return false;");
@@ -94,6 +130,7 @@ test('真实双向接口：定稿页面、SSE逐字节进度、失败重试、�
     assert.ok(jsText.includes("initAdSlots();"), '安全广告位脚本契约：' + "initAdSlots();");
     for (const marker of ['function guardTouchOverscroll()', "window.matchMedia('(hover: none) and (pointer: coarse)').matches", "scroller.addEventListener('touchstart', resetTouch, { passive: true });", "scroller.addEventListener('touchmove', function (e) {", "if ((dy > 0 && scroller.scrollTop <= 0) || (dy < 0 && scroller.scrollTop >= maxScroll - 0.5)) e.preventDefault();", "}, { passive: false });", 'guardTouchOverscroll();', 'initAdSlots();']) assert.ok(jsText.includes(marker), '触屏边界手势守卫：' + marker);
     var guardStart = jsText.indexOf('function guardTouchOverscroll()'), guardEnd = jsText.indexOf('function initAdSlots()', guardStart); assert.ok(guardStart >= 0 && guardEnd > guardStart); assert.equal((jsText.slice(guardStart, guardEnd).match(/e\.preventDefault\(\)/g) || []).length, 1, '边界守卫只在命中顶底向外手势时阻止默认触控');
+    const guardCode = jsText.slice(guardStart, guardEnd); const moveHandler = guardCode.slice(guardCode.indexOf("scroller.addEventListener('touchmove'"), guardCode.indexOf("scroller.addEventListener('touchend'")); assert.ok(moveHandler.length > 0 && !moveHandler.includes('scrollHeight') && !moveHandler.includes('clientHeight'), '触摸移动热路径不得每帧读取布局尺寸'); assert.ok(guardCode.includes('if (tracking) maxScroll = Math.max(0, scroller.scrollHeight - scroller.clientHeight);'), '可滚动范围应在手势开始时缓存一次');
     var demoStart = jsText.indexOf('if (demo) {'), demoEnd = jsText.indexOf('slot.classList.add(\'is-loading\'); slot.hidden = false;', demoStart); assert.ok(demoStart > 0 && demoEnd > demoStart, '内置演示分支存在且先于真实素材iframe路径'); var demoBranch = jsText.slice(demoStart, demoEnd); for (const marker of ["card.className = 'ad-demo'", "mark.textContent = L('示')", "title.textContent = L('广告位预览')", "note.textContent = L('互传 · 本地演示素材')", "mode: 'demo'", "frame: null"]) assert.ok(demoBranch.includes(marker), '内置演示卡只用可信静态DOM（英文仅由内置词典映射，不切换为配置素材）：' + marker); for (const forbidden of ['innerHTML','srcdoc','createElement(\'iframe\')','fetch(','XMLHttpRequest']) assert.equal(demoBranch.includes(forbidden), false, '内置演示分支不读配置HTML、不联网、不建iframe：' + forbidden);
     for (const marker of ['function responsiveAdDocument(source)', 'content="width=device-width,initial-scale=1"']) assert.ok(jsText.includes(marker), '广告片段响应式视口：' + marker);
     assert.equal(jsText.includes('allow-same-origin'), true, '仅注释说明未授予同源权限'); assert.equal(/frame\.setAttribute\('sandbox', '[^']*allow-same-origin/.test(jsText), false, 'iframe sandbox绝不允许同源'); assert.equal(jsText.includes('iframe sandbox'), false);

@@ -3,9 +3,18 @@
   'use strict';
   var SIDE = document.body.dataset.side;
   var IS_PC = SIDE === 'pc';
+  // iOS / iPadOS：下载若直接导航到附件，会被系统接管为全屏文件预览，原页面可能失去返回入口。
+  // 识别出来后始终保留当前应用页面，改用系统分享面板或 Blob 下载，不再做顶层附件导航。
+  var IS_IOS = /iPad|iPhone|iPod/i.test(navigator.userAgent || '') || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  // 主屏幕图标启动时是独立的 WebClip，没有 Safari 的地址栏/返回按钮；它的缓存和页面生命周期也与 Safari 标签页分开。
+  // 在这种环境里尤其不能把顶层窗口交给附件或 Blob 预览，否则系统全屏预览会盖住整块 WebClip。
+  var IS_IOS_STANDALONE = IS_IOS && (navigator.standalone === true || !!(window.matchMedia && window.matchMedia('(display-mode: standalone)').matches));
   var API = document.body.dataset.base;
   // 仅手机端英文：UI 原文为键，电脑端始终返回中文原文；用户文件名、消息正文不翻译。
   var EN = {
+    "拍照发电脑": "Take a photo",
+    "拍完自动发送到电脑接收文件夹": "Sends to your PC inbox automatically",
+    "拍照并自动发送到电脑接收文件夹": "Take a photo and send it to your PC inbox automatically",
     "图片": "Image",
     "视频": "Video",
     "音频": "Audio",
@@ -237,7 +246,7 @@
   var MAX_INPUT = IS_PC ? 160 : 132;
   var $ = function (id) { return document.getElementById(id); };
   var el = {};
-  ['connText','netNow','dateNow','timeNow','refreshBtn','menuBtn','deskMenu','menuRefresh','menuLocator','menuOpenFolder','menuInfo','recentBtn','recentLabel','recentName','recentBadge','filterImagesBtn','filterAllBtn','dial','dialLabel','pct','dialSub','ringInk','coverArt','coverImg','coverFallback','captionTitle','captionSub','prevBtn','nextBtn','dock','queue','msg','filePicker','sendBtn','inboxList','inboxCount','sentList','sentCount','inboxSection','sentSection','deviceModel','deviceName','modalBackdrop','modalTitle','modalMeta','modalBody','modalFoot','modalClose','toast'].forEach(function (id) { el[id] = $(id); });
+  ['connText','netNow','dateNow','timeNow','refreshBtn','menuBtn','deskMenu','menuRefresh','menuLocator','menuOpenFolder','menuInfo','recentBtn','recentLabel','recentName','recentBadge','filterImagesBtn','filterAllBtn','dial','dialLabel','pct','dialSub','ringInk','coverArt','coverImg','coverFallback','captionTitle','captionSub','prevBtn','nextBtn','dock','queue','msg','filePicker','cameraBtn','cameraPicker','sendBtn','inboxList','inboxCount','sentList','sentCount','inboxSection','sentSection','deviceModel','deviceName','modalBackdrop','modalTitle','modalMeta','modalBody','modalFoot','modalClose','toast'].forEach(function (id) { el[id] = $(id); });
 
   var data = null;
   var loadError = null;
@@ -705,9 +714,64 @@
   }
   function closeButton(label) { var b = document.createElement('button'); b.type = 'button'; b.className = 'clay-btn'; b.textContent = label || L('关闭'); b.addEventListener('click', closeModal); return b; }
   function downloadButton(rec) {
+    // iOS 上不使用 <a href="…media?download=1"> 顶层跳转：Safari 会把附件接管为没有应用内返回按钮的系统预览。
+    if (IS_IOS) {
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'clay-btn primary';
+      b.innerHTML = ICONS.download; b.appendChild(document.createTextNode(L('下载到本机'))); b.setAttribute('aria-label', L('下载原文件：', 'Download original file: ') + rec.title);
+      b.addEventListener('click', function () { saveOnIOS(rec, b); });
+      return b;
+    }
     var a = document.createElement('a'); a.className = 'clay-btn primary'; a.href = mediaUrl(rec, true); a.setAttribute('download', rec.title || L('文件'));
     a.innerHTML = ICONS.download; a.appendChild(document.createTextNode(L('下载到本机'))); a.setAttribute('aria-label', L('下载原文件：', 'Download original file: ') + rec.title);
     return a;
+  }
+  async function saveOnIOS(rec, btn) {
+    if (btn.disabled) return;
+    var name = rec.title || rec.name || L('文件');
+    btn.disabled = true; btn.classList.add('busy'); btn.setAttribute('aria-busy', 'true');
+    try {
+      // 先完整取回文件，再决定保存方式；全程不离开当前页面。
+      var res = await fetch(mediaUrl(rec, true), { cache: 'no-store', credentials: 'same-origin' });
+      if (!res.ok) throw makeError(L('下载失败（HTTP ' + res.status + '）', 'Download failed (HTTP ' + res.status + ')'), { status: res.status });
+      var blob = await res.blob();
+      var mime = rec.mime || blob.type || 'application/octet-stream';
+      // 优先调用 iOS 原生分享面板：有明确的取消/完成，可选“存储到文件”或目标 App。
+      if (typeof File === 'function' && typeof navigator.share === 'function') {
+        var file = null;
+        try { file = new File([blob], name, { type: mime }); } catch (e) { file = null; }
+        if (file && (typeof navigator.canShare !== 'function' || navigator.canShare({ files: [file] }))) {
+          try {
+            await navigator.share({ files: [file], title: name });
+            toast(L('已交给系统分享面板处理。', 'Handed to the system share sheet.'), 'success', 2600);
+            return;
+          } catch (shareError) {
+            if (shareError && shareError.name === 'AbortError') {
+              toast(L('已取消保存，当前页面保持不变。', 'Save canceled. You are still on this page.'), 'warn', 2600);
+              return;
+            }
+            // 非取消类失败（例如权限策略）继续走保持当前页面的 Blob 下载。
+          }
+        }
+      }
+      // 从主屏幕图标启动的 WebClip：系统分享面板不可用时绝不触发附件/Blob 下载，否则会被全屏文件预览接管。
+      if (IS_IOS_STANDALONE) {
+        var standaloneHint = rec.type === 'image'
+          ? L('主屏幕图标内不能直接接管下载：请长按上方的图片，选择“存储到照片”；也可以关闭图标应用后从 Safari 打开红豆传输再下载。', 'Home-screen apps cannot take over downloads. Touch and hold the image above and choose Save to Photos, or open Hongdou Transfer in Safari to download.')
+          : L('主屏幕图标内暂时无法直接保存这个文件。请先点“关闭”留在应用内，或关闭图标应用后从 Safari 打开红豆传输再下载。', 'This home-screen app cannot save this file directly. Close this dialog to stay in the app, or reopen Hongdou Transfer in Safari to download.');
+        toast(standaloneHint, 'warn', 9000);
+        return;
+      }
+      // Safari 普通标签页回退：同源 Blob + download，不导航当前应用页面。即使系统弹出预览，原界面仍在下方。
+      var blobUrl = URL.createObjectURL(blob);
+      var a = document.createElement('a'); a.href = blobUrl; a.download = name; a.rel = 'noopener'; a.style.display = 'none';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { try { URL.revokeObjectURL(blobUrl); } catch (e) {} }, 60000);
+      toast(L('已交给系统保存；如出现文件预览，关闭预览即可回到红豆传输。', 'Save handed to iOS. If a preview opens, dismiss it to return to Hongdou Transfer.'), 'success', 3600);
+    } catch (e) {
+      toast(L('无法保存到本机：' + friendly(e), 'Could not save: ' + friendly(e)), 'error', 4600);
+    } finally {
+      if (btn.isConnected) { btn.disabled = false; btn.classList.remove('busy'); btn.removeAttribute('aria-busy'); }
+    }
   }
   // ---------- 两端文字预览：复制完整原文（Clipboard API + 非安全上下文的选区回退） ----------
   var COPY_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6.5A2.5 2.5 0 0 0 13.5 4h-7A2.5 2.5 0 0 0 4 6.5v7A2.5 2.5 0 0 0 6.5 16H8"/></svg>';
@@ -1022,7 +1086,7 @@
     var item = pending[idx]; pending.splice(idx, 1); cleanupUrl(item);
     invalidateAttempt(); renderQueue(); autoGrow(); await persistDraftNow();
   }
-  async function addFiles(fileList, sourceKind) {
+  async function addFiles(fileList, sourceKind, options) {
     var files = Array.prototype.slice.call(fileList || []);
     if (!files.length) return;
     var accepted = 0, duplicate = 0, tooMany = 0, tooLarge = 0, tooHeavy = 0;
@@ -1045,14 +1109,14 @@
       if (tooLarge) problems.push(tooLarge + ' exceeded the 2 GB per-file limit');
       if (tooHeavy) problems.push(tooHeavy + ' would make attachments exceed the 2 GB total limit');
       if (problems.length) toast((accepted ? 'Added ' + accepted + ' attachment' + (accepted === 1 ? '' : 's') + '; ' : 'No attachments added: ') + problems.join('; ') + '.', 'warn', 4200);
-      else if (accepted) toast('Added ' + accepted + ' attachment' + (accepted === 1 ? '' : 's') + ' to the send queue.', 'success', 1800);
+      else if (accepted && !(options && options.quiet)) toast('Added ' + accepted + ' attachment' + (accepted === 1 ? '' : 's') + ' to the send queue.', 'success', 1800);
     } else {
       if (duplicate) problems.push(duplicate + ' 个重复文件（名称、大小、修改时间相同）已跳过');
       if (tooMany) problems.push(tooMany + ' 个超出单次 ' + MAX_FILES + ' 个附件上限');
       if (tooLarge) problems.push(tooLarge + ' 个超过单文件 2 GB 上限');
       if (tooHeavy) problems.push(tooHeavy + ' 个使附件总量超过 2 GB 上限');
       if (problems.length) toast((accepted ? '已添加 ' + accepted + ' 个附件；' : '未添加附件：') + problems.join('；') + '。', 'warn', 4200);
-      else if (accepted) toast('已添加 ' + accepted + ' 个附件到待发送队列。', 'success', 1800);
+      else if (accepted && !(options && options.quiet)) toast('已添加 ' + accepted + ' 个附件到待发送队列。', 'success', 1800);
     }
   }
   var ACCEPT = {
@@ -1063,12 +1127,33 @@
     if (sending) return;
     el.filePicker.accept = ACCEPT[kind] || ''; el.filePicker.multiple = true; el.filePicker.value = ''; el.filePicker.click();
   }
+  // 手机专属：capture="environment" 请求系统/浏览器使用默认后置相机拍照；网页无权指定某个第三方相机 App。
+  // 拍完返回的文件直接进入既有真实上传、原子提交与电脑接收目录落盘管线。只有原本没有任何草稿时才自动发送，绝不悄悄带走旧草稿。
+  function openCamera() {
+    if (sending || !el.cameraBtn || !el.cameraPicker) return;
+    el.cameraPicker.setAttribute('accept', 'image/*'); el.cameraPicker.setAttribute('capture', 'environment'); el.cameraPicker.multiple = false; el.cameraPicker.value = ''; el.cameraPicker.click();
+  }
+  async function onCameraCapture() {
+    var chosen = Array.prototype.slice.call(el.cameraPicker.files || []); el.cameraPicker.value = '';
+    if (!chosen.length || sending) return;
+    var autoSend = !el.msg.value && pending.length === 0;
+    await addFiles([chosen[0]], 'image', { quiet: true });
+    var captured = pending.length > 0 && pending[pending.length - 1].file === chosen[0];
+    if (!captured) return;
+    if (autoSend) {
+      toast(L('照片已拍好，正在发送到电脑接收文件夹…', 'Photo captured. Sending it to your PC inbox…'), 'success', 1800);
+      await sendDraft();
+    } else {
+      toast(L('照片已拍好并加入待发送队列。当前已有未发送草稿，请确认后点红色发送钮一起发送。', 'Photo captured and added to the queue. You already have an unsent draft: review it, then press the red send button to send them together.'), 'warn', 5600);
+    }
+  }
   function setSendingUI(on) {
     el.sendBtn.disabled = on; el.sendBtn.classList.toggle('busy', on); el.sendBtn.setAttribute('aria-busy', on ? 'true' : 'false');
     el.sendBtn.setAttribute('aria-label', on ? L('正在发送，请稍候') : (IS_PC ? '发送到手机' : L('发送到电脑'))); el.sendBtn.title = on ? L('正在发送…') : (IS_PC ? '发送到手机（Ctrl+Enter）' : L('发送到电脑（Ctrl+Enter）'));
     el.msg.readOnly = on; el.msg.setAttribute('aria-busy', on ? 'true' : 'false');
     el.dock.querySelector('.composer').classList.toggle('busy', on);
     Array.prototype.forEach.call(el.dock.querySelectorAll('.tool'), function (b) { b.disabled = on; });
+    if (el.cameraBtn) { el.cameraBtn.disabled = on; el.cameraBtn.setAttribute('aria-busy', on ? 'true' : 'false'); }
     Array.prototype.forEach.call(el.queue.querySelectorAll('.a-x'), function (b) { b.disabled = on; });
   }
   function localProgress(pct, doneBytes, totalBytes, fileName, fileIndex, fileCount, batchId) {
@@ -1213,6 +1298,7 @@
     el.sendBtn.type = 'button'; el.sendBtn.addEventListener('click', sendDraft);
     Array.prototype.forEach.call(el.dock.querySelectorAll('.tool'), function (b) { b.type = 'button'; b.addEventListener('click', function () { onPick(b.dataset.kind); }); });
     el.filePicker.addEventListener('change', function () { var chosen = Array.prototype.slice.call(el.filePicker.files || []); el.filePicker.value = ''; if (chosen.length) addFiles(chosen, el.filePicker.accept); });
+    if (el.cameraBtn && el.cameraPicker) { el.cameraBtn.type = 'button'; el.cameraBtn.addEventListener('click', openCamera); el.cameraPicker.addEventListener('change', onCameraCapture); }
     document.addEventListener('dragenter', function (e) { if (!e.dataTransfer || Array.prototype.indexOf.call(e.dataTransfer.types || [], 'Files') < 0) return; e.preventDefault(); dragDepth++; el.dock.classList.add('drag-over'); });
     document.addEventListener('dragover', function (e) { if (!e.dataTransfer) return; if (Array.prototype.indexOf.call(e.dataTransfer.types || [], 'Files') >= 0 || e.dataTransfer.items && e.dataTransfer.items.length) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; } });
     document.addEventListener('dragleave', function (e) { if (!el.dock.classList.contains('drag-over')) return; dragDepth = Math.max(0, dragDepth - 1); if (!dragDepth || e.clientX <= 0 || e.clientY <= 0) { dragDepth = 0; el.dock.classList.remove('drag-over'); } });
@@ -1336,10 +1422,12 @@
     if (IS_PC || !window.matchMedia || !window.matchMedia('(hover: none) and (pointer: coarse)').matches) return;
     var scroller = document.querySelector('.screen');
     if (!scroller) return;
-    var lastY = null, tracking = false;
+    var lastY = null, tracking = false, maxScroll = 0;
     function resetTouch(e) {
       tracking = !!(e.touches && e.touches.length === 1);
       lastY = tracking ? e.touches[0].clientY : null;
+      // 一次手势开始前只量一次可滚动范围；touchmove 中不再读取 scrollHeight/clientHeight，避免每帧强制布局。
+      if (tracking) maxScroll = Math.max(0, scroller.scrollHeight - scroller.clientHeight);
     }
     scroller.addEventListener('touchstart', resetTouch, { passive: true });
     scroller.addEventListener('touchmove', function (e) {
@@ -1348,7 +1436,6 @@
       if (lastY === null) { lastY = y; return; }
       var dy = y - lastY; lastY = y;
       if (!dy || !e.cancelable) return;
-      var maxScroll = Math.max(0, scroller.scrollHeight - scroller.clientHeight);
       // dy>0：手指向下；dy<0：手指向上。只阻止边界外的继续拉伸，边界内同一手势正常滚动。
       if ((dy > 0 && scroller.scrollTop <= 0) || (dy < 0 && scroller.scrollTop >= maxScroll - 0.5)) e.preventDefault();
     }, { passive: false });

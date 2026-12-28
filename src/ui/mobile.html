@@ -437,6 +437,17 @@ body{overflow-x:hidden;min-width:0}
 .tool.add-tool svg{width:15px;height:15px;flex:0 0 auto;color:#555}
 .mini-send.busy,.mini-send:disabled{opacity:.48;filter:grayscale(.2);cursor:not-allowed}
 .tool.add-tool:disabled{opacity:.48;filter:grayscale(.2)}
+/* 手机专属的拍照快捷入口：独立于原有附件胶囊，整行可点，不挤压原来的附件与发送钮。 */
+.capture-action{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;margin-top:12px;padding:7px 13px 7px 8px;border:0;border-radius:999px;text-align:left;font-family:inherit;color:#414141;cursor:pointer;background:linear-gradient(147deg,#eaeaea 0%,#dddddd 48%,#d1d1d1 100%);box-shadow:5px 7px 13px rgba(0,0,0,.16), -4px -4px 10px rgba(255,255,255,.62), inset 0 1px 1px rgba(255,255,255,.9)}
+.capture-icon{width:34px;height:34px;border-radius:50%;flex:0 0 auto;display:grid;place-items:center;color:#505050;background:linear-gradient(147deg,#f1f1f1,#dcdcdc);box-shadow:2px 3px 6px rgba(0,0,0,.15), -2px -2px 5px rgba(255,255,255,.65), inset 0 1px 1px rgba(255,255,255,.9)}
+.capture-icon svg{width:19px;height:19px;display:block}
+.capture-copy{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0;line-height:1.25}
+.capture-copy strong{font-size:13.5px;font-weight:500;letter-spacing:.45px;white-space:nowrap}
+.capture-copy small{font-size:10.5px;font-weight:400;letter-spacing:.15px;color:#676767;white-space:nowrap}
+.capture-arrow{width:16px;height:16px;flex:0 0 auto;margin-left:auto;color:#666}
+.capture-action:active:not(:disabled){transform:translateY(1px);filter:brightness(.985)}
+.capture-action:focus-visible{outline:2px solid #4c4c4c;outline-offset:3px}
+.capture-action:disabled{opacity:.48;filter:grayscale(.2);cursor:not-allowed}
 /* 5. 保留原 152px 时钟式软陶盘，只重做盘心待机/完成内容；发送中沿用原版真实百分比+进度弧。 */
 .dial.idle .dial-ticks{opacity:.22}
 .dial.idle .dial-label{color:#646464}
@@ -532,6 +543,18 @@ body{min-height:100vh;min-height:100dvh}
     padding-top:max(10px,env(safe-area-inset-top,0px));padding-bottom:max(12px,env(safe-area-inset-bottom,0px));
   }
   .toast{bottom:max(16px,env(safe-area-inset-bottom,0px))!important}
+  /* 手机列表滚动流畅度：接收/发送列表不再各自成为 max-height:216px 的嵌套滚动区。
+     整页只保留 .screen 这一个纵向滚动容器，避免 iOS 嵌套惯性滚动被边界手势打断，也避免滚动时反复合成每个列表层。 */
+  .files,.recs{max-height:none;height:auto;overflow:visible;overscroll-behavior:auto}
+  /* 行入场动画只在首次内容出现有意义；列表刷新时不再让所有行同时启动 transform/opacity 动画与滚动抢帧。 */
+  .files>.file,.recs>.rec{animation:none}
+  /* 缩略图不再对滚动中的每个像素做实时滤镜；小图显示尺寸与裁切不变。 */
+  .thumb img{filter:none}
+  /* 保留软陶外观，但把每行多层大阴影简化为单层轻描边+近距投影，减少离屏行的栅格化/合成开销。 */
+  .file{box-shadow:0 1px 2px rgba(0,0,0,.11), inset 0 1px 0 rgba(255,255,255,.52)}
+  .rec{box-shadow:inset 0 1px 0 rgba(255,255,255,.45)}
+  .thumb{box-shadow:inset 0 1px 2px rgba(0,0,0,.08)}
+  .dir{box-shadow:0 1px 2px rgba(0,0,0,.16)}
 }
 /* 手机文字预览：复制按钮沿用与电脑端相同的软陶胶囊，成功短暂转绿；失败时长按原文手动复制。 */
 .clay-btn.copy-btn.copied{color:#177a4c}
@@ -589,6 +612,11 @@ body{min-height:100vh;min-height:100dvh}
         </div>
       </section>
     </div>
+    <button class="capture-action" id="cameraBtn" type="button" aria-label="拍照并自动发送到电脑接收文件夹" title="拍照并自动发送到电脑接收文件夹">
+      <span class="capture-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.5h3l1.5-2h7l1.5 2h3A1.5 1.5 0 0 1 21.5 10v8a1.5 1.5 0 0 1-1.5 1.5H4A1.5 1.5 0 0 1 2.5 18v-8A1.5 1.5 0 0 1 4 8.5Z"/><circle cx="12" cy="14" r="3.3"/></svg></span>
+      <span class="capture-copy"><strong>拍照发电脑</strong><small>拍完自动发送到电脑接收文件夹</small></span>
+      <svg class="capture-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+    </button>
   </section>
   <section class="clay list-card" id="inboxSection" aria-label="接收列表">
     <div class="sec-head"><h2>接收列表</h2><span class="count" id="inboxCount">读取中</span></div>
@@ -601,6 +629,8 @@ body{min-height:100vh;min-height:100dvh}
   <aside class="ad-slot" id="bottomAdSlot" aria-label="广告" hidden></aside>
 </div>
 <input type="file" id="filePicker" hidden multiple tabindex="-1">
+<!-- 手机原生拍照：accept 限制为图片，capture 请求后置相机；不指定也无法指定某个第三方相机 App。 -->
+<input type="file" id="cameraPicker" accept="image/*" capture="environment" hidden tabindex="-1" aria-label="手机相机拍照">
 <div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
 <div class="modal-backdrop" id="modalBackdrop" hidden>
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
