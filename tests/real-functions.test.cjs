@@ -162,8 +162,18 @@ test('真实双向接口：定稿页面、SSE逐字节进度、失败重试、�
     for (const marker of ['function responsiveAdDocument(source)', 'content="width=device-width,initial-scale=1"']) assert.ok(jsText.includes(marker), '广告片段响应式视口：' + marker);
     assert.equal(jsText.includes('allow-same-origin'), true, '仅注释说明未授予同源权限'); assert.equal(/frame\.setAttribute\('sandbox', '[^']*allow-same-origin/.test(jsText), false, 'iframe sandbox绝不允许同源'); assert.equal(jsText.includes('iframe sandbox'), false);
     assert.equal(jsText.includes('账号未知'), false, '手机页脚不再渲染账号未知说明'); assert.equal(jsText.includes('浏览器直连'), false);
-    for (const marker of ["el.deviceName.textContent = ''; el.deviceName.hidden = true;", 'var accountSep = el.deviceName.previousElementSibling; if (accountSep) accountSep.hidden = true;', "el.deviceName.textContent = '无账号体系 · 本机直连'"]) assert.ok(jsText.includes(marker), '页脚精简与电脑端保留：' + marker);
+    for (const marker of ["el.deviceName.textContent = ''; el.deviceName.hidden = true;", 'var accountSep = el.deviceName.previousElementSibling; if (accountSep) accountSep.hidden = true;', "el.deviceName.textContent = L('无账号体系 · 本机直连');"]) assert.ok(jsText.includes(marker), '页脚精简与电脑端保留：' + marker);
     for (const marker of ['function openLocatorSettings', '/api/locator-settings', 'textCover:', "textLabel = L('文件预览')", "classList.toggle('cover-text'", '自定义定位文件夹']) assert.ok(jsText.includes(marker), '电脑端新功能脚本标记：' + marker);
+    // 电脑端真正双语：默认仍中文，?lang=en 与操作菜单语言项进入真实英文；这是内置词典与渲染分支，不是展示页 P 图。
+    assert.ok(jsText.includes("var enFit = document.createElement('style'); enFit.id = 'pc-en-fit';"), '英文排版适配由真实电脑端脚本注入');
+    for (const marker of ["if (/^en(?:[-_]|$)/.test(q)) return 'en';", "if (/^zh(?:[-_]|$)/.test(q)) return 'zh';", "if (IS_PC) return 'zh';", "document.documentElement.lang = 'en'; document.title = 'Hongdou Transfer';", "el.langBtn.addEventListener('click'", "target.searchParams.set('lang', LANG === 'zh' ? 'en' : 'zh');", "LANG === 'en' ? kindLabel(kind) + ' preview'"]) assert.ok(jsText.includes(marker), '电脑端英文真实入口与渲染：' + marker);
+    const enBlock = /var EN = \{([\s\S]*?)\n  \};/.exec(jsText); assert.ok(enBlock, '内置英文词典可读取'); const enMap = JSON.parse('{' + enBlock[1] + '}'); assert.equal(Object.keys(enMap).length, 333, '中英文共用一份内置词典，最终 333 条');
+    for (const [zhKey, enVal] of Object.entries({'界面语言：English': 'Interface language: Chinese', '本机操作': 'This PC', '查看本机保存信息': 'Connection & storage info', '自定义定位文件夹': 'Custom locate folder', '打开本机接收文件夹': 'Open receive folder', '正在检查并保存…': 'Checking and saving…', '无账号体系 · 本机直连': 'No account · Direct connection', '刚刚': 'Now', '手机相机拍照': 'Take a photo with your phone camera', '手机相机录制视频': 'Record a video with your phone camera'})) assert.equal(enMap[zhKey], enVal, '电脑端英文词条：' + zhKey);
+    assert.equal(Object.values(enMap).some((v) => /[’‘“”]/.test(v)), false, '英文词条使用直引号，避免自制字体把弯引号渲染成异常间距');
+    assert.ok(jsText.includes("html[lang=\"en\"] .file .newtag{font-size:11px;") && jsText.includes("html[lang=\"en\"] .cap-sub{font-size:13px;"), '仅英文收紧徽标与辅助字号，给长英文名称留出空间');
+    const desktopHtml = (await req(pcBase)).body.toString('utf8');
+    assert.equal((desktopHtml.match(/id="langBtn"/g) || []).length, 1); assert.ok(desktopHtml.includes('<span>界面语言：English</span>'), '默认中文菜单里可点切换至真正的英文界面');
+    assert.equal(desktopHtml.includes('enFit'), false, '适配规则由脚本按语言注入，不改写内嵌中文定稿');
     // Empty real state, not demo values.
     let pc0 = (await req(pcBase + '/api/state')).json, ph0 = (await req(phoneBase + '/api/state')).json;
     assert.equal(pc0.version, '0.2.0'); assert.equal(pc0.records.length, 0); assert.equal(pc0.inbox.length, 0); assert.equal(pc0.sent.length, 0); assert.ok(pc0.network && pc0.server.hostname); assert.equal(pc0.local.inboxExists, true); assert.equal(ph0.local, null); assert.equal(ph0.network.type, 'loopback');

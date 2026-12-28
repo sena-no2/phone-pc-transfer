@@ -10,7 +10,7 @@
   // 在这种环境里尤其不能把顶层窗口交给附件或 Blob 预览，否则系统全屏预览会盖住整块 WebClip。
   var IS_IOS_STANDALONE = IS_IOS && (navigator.standalone === true || !!(window.matchMedia && window.matchMedia('(display-mode: standalone)').matches));
   var API = document.body.dataset.base;
-  // 仅手机端英文：UI 原文为键，电脑端始终返回中文原文；用户文件名、消息正文不翻译。
+  // 手机与电脑共用的内置英文词典：UI 中文原文为键；手机按语言自动进入、电脑默认中文并可显式切换。用户文件名与消息正文永不翻译。
   var EN = {
     "拍照发电脑": "Take a photo",
     "拍完自动发送到电脑接收文件夹": "Sends to your PC inbox automatically",
@@ -18,6 +18,8 @@
     "拍视频发电脑": "Record a video",
     "录完自动发送到电脑接收文件夹": "Sends to your PC inbox automatically",
     "拍视频并自动发送到电脑接收文件夹": "Record a video and send it to your PC inbox automatically",
+    "手机相机拍照": "Take a photo with your phone camera",
+    "手机相机录制视频": "Record a video with your phone camera",
     "图片": "Image",
     "视频": "Video",
     "音频": "Audio",
@@ -27,7 +29,7 @@
     "文件": "File",
     "大小未知": "Unknown size",
     "时间未知": "Unknown time",
-    "刚刚": "Just now",
+    "刚刚": "Now",
     "今天": "Today",
     "昨天": "Yesterday",
     "红豆传输": "Hongdou Transfer",
@@ -214,13 +216,143 @@
     "记录保存失败": "Could not save the transfer.",
     "删除失败": "Delete failed.",
     "服务器内部错误": "Internal server error.",
-    "接收列表": "Inbox"
+    "接收列表": "Inbox",
+    "跨网私连": "Tailscale",
+    "请求失败（HTTP ": "Request failed (HTTP ",
+    "Tailscale 私有网络 · 回到同一局域网后空闲时自动切换": "Tailscale private network · switches back automatically when the LAN is reachable and idle",
+    "，未完成，可重试": ", incomplete, try again",
+    "当前预览：": "Current preview: ",
+    "已打开内容，但已读状态未能保存：": "Opened the content, but read status could not be saved: ",
+    "移除待接收文件：": "Remove incoming file: ",
+    "从本端记录隐藏：": "Hide from this device: ",
+    "。草稿仍在本机保留。": ". Your draft is still kept on this device.",
+    "下载原文件：": "Download original file: ",
+    "下载失败（HTTP ": "Download failed (HTTP ",
+    "已交给系统分享面板处理。": "Handed to the system share sheet.",
+    "已取消保存，当前页面保持不变。": "Save canceled. You are still on this page.",
+    "主屏幕图标内不能直接接管下载：请长按上方的图片，选择“存储到照片”；也可以关闭图标应用后从 Safari 打开红豆传输再下载。": "Home-screen apps cannot take over downloads. Touch and hold the image above and choose Save to Photos, or open Hongdou Transfer in Safari to download.",
+    "主屏幕图标内暂时无法直接保存这个文件。请先点“关闭”留在应用内，或关闭图标应用后从 Safari 打开红豆传输再下载。": "This home-screen app cannot save this file directly. Close this dialog to stay in the app, or reopen Hongdou Transfer in Safari to download.",
+    "已交给系统保存；如出现文件预览，关闭预览即可回到红豆传输。": "Save handed to iOS. If a preview opens, dismiss it to return to Hongdou Transfer.",
+    "无法保存到本机：": "Could not save: ",
+    "。可稍后重新打开此记录。": ". You can reopen this record later.",
+    "移除附件 ": "Remove attachment ",
+    "视频已录好，正在发送到电脑接收文件夹…": "Video recorded. Sending it to your PC inbox…",
+    "照片已拍好，正在发送到电脑接收文件夹…": "Photo captured. Sending it to your PC inbox…",
+    "视频已录好并加入待发送队列。当前已有未发送草稿，请确认后点红色发送钮一起发送。": "Video recorded and added to the queue. You already have an unsent draft: review it, then press the red send button to send them together.",
+    "照片已拍好并加入待发送队列。当前已有未发送草稿，请确认后点红色发送钮一起发送。": "Photo captured and added to the queue. You already have an unsent draft: review it, then press the red send button to send them together.",
+    "附件“": "Attachment \"",
+    "浏览器无法读取附件“": "This browser could not read \"",
+    "草稿与待发送附件已保留，可直接重试。": "Your draft and pending attachments are still here. You can retry now.",
+    "请检查草稿后重试。": "Please check your draft and try again.",
+    "刷新失败：": "Refresh failed: ",
+    "。已显示的记录与当前草稿、待发送附件均未丢失。": ". Existing records, your draft and pending attachments are still here.",
+    "Windows 电脑": "Windows PC",
+    "Linux 电脑": "Linux PC",
+    "从上方发送坞发给手机的每一项都会记录在这里。": "Every item you send to your phone from the composer above appears here.",
+    "已从电脑端接收列表隐藏“": "Hid \"",
+    "”；接收到的文件仍保留在本机接收文件夹。": "\" from the PC inbox. The received file is still kept in the local receive folder.",
+    "已从电脑端发送记录隐藏“": "Hid \"",
+    "”；不会撤回或删除手机端内容。": "\" from the PC sent history. Nothing on the phone is recalled or deleted.",
+    "已在资源管理器中打开你指定的定位文件夹。": "Opened your custom locate folder in File Explorer.",
+    "已在本机资源管理器中定位并选中文件。": "Located and selected the file in File Explorer on this PC.",
+    "已调用打开自定义定位文件夹动作；当前为测试模式，未实际启动资源管理器窗口。": "The custom locate folder action was invoked; this is test mode, so no File Explorer window was opened.",
+    "已调用本机打开动作；当前为测试模式，未实际启动资源管理器窗口。": "The local open action was invoked; this is test mode, so no File Explorer window was opened.",
+    "无法打开资源管理器：": "Could not open File Explorer: ",
+    "已在资源管理器中打开本机接收文件夹。": "Opened the local receive folder in File Explorer.",
+    "已调用打开接收文件夹动作；当前为测试模式，未实际启动资源管理器窗口。": "The open receive folder action was invoked; this is test mode, so no File Explorer window was opened.",
+    "无法打开文件夹：": "Could not open the folder: ",
+    "本机操作": "This PC",
+    "查看本机保存信息": "Connection & storage info",
+    "自定义定位文件夹": "Custom locate folder",
+    "打开本机接收文件夹": "Open receive folder",
+    "默认打开接收文件夹并定位记录文件；设置自定义定位后，「打开本机接收文件夹」和记录的「在资源管理器中显示」都会打开你指定的文件夹。": "By default, opens the receive folder and selects the transfer file. With a custom locate folder, both Open receive folder and a record's Show in File Explorer open the folder you choose.",
+    "读取连接状态…": "Reading connection status…",
+    "连接与当前传输": "Connection and current transfer",
+    "打开操作菜单": "Open actions menu",
+    "操作菜单": "Actions menu",
+    "上一张": "Previous",
+    "下一张": "Next",
+    "本机操作菜单": "PC actions menu",
+    "发送到手机": "Send to phone",
+    "回复手机，或把电脑文件拖到这里…": "Reply to your phone, or drop PC files here…",
+    "消息文字，可多行输入，也可把文件拖到页面上": "Message text, multiple lines; you can also drop files onto the page",
+    "发送到手机（Ctrl+Enter）": "Send to phone (Ctrl+Enter)",
+    "接收到的文件与文字记录": "Received files and messages",
+    "发送到手机的真实记录": "Transfers sent to your phone",
+    "设备与账号": "Device and account",
+    "界面语言：English": "Interface language: Chinese",
+    "未知": "Unknown",
+    "应用版本": "App version",
+    "运行角色": "Running as",
+    "本机名称": "PC name",
+    "操作系统": "Operating system",
+    "当前网络类型": "Current network",
+    "接收文件夹": "Receive folder",
+    "文件夹状态": "Folder status",
+    "资源管理器定位": "File Explorer locate",
+    "历史记录文件": "History file",
+    "尚未连接": "Not connected yet",
+    "尚未读取": "Not read yet",
+    "可访问": "Accessible",
+    "当前不存在": "Currently missing",
+    "可读写": "Readable and writable",
+    "原文件不可读，已保护未覆盖": "Unreadable original protected from overwrite",
+    "电脑端 · 真实运行状态": "PC · Live status",
+    "以下信息来自当前互传服务与浏览器，不包含访问令牌。": "The details below come from the running transfer service and this browser. Access tokens are not included.",
+    "电脑端 · 本机管理页": "PC · Local admin page",
+    "默认 · 跟随每条记录的实际位置": "Default · Follow each record's actual location",
+    "自定义 · ": "Custom · ",
+    "（当前不可访问）": " (currently inaccessible)",
+    "令牌只用于当前私有页面地址，不在此面板显示，也不会写入服务日志。接收文件夹和记录保存在这台电脑的互传运行目录或其配置位置；从这里修改会真实影响本机数据。": "Tokens are only part of the private page address. They are never shown here or written to service logs. The receive folder and history are stored in this PC's transfer data directory or configured location; changes made here affect real local data.",
+    "接收文件夹当前不存在": "The receive folder currently does not exist",
+    "电脑端 · 资源管理器定位": "PC · File Explorer locate",
+    "指定一个准确的文件夹后，「打开本机接收文件夹」和记录的「在资源管理器中显示」都会直接打开它。留空保存或恢复默认，则继续跟随每条记录的实际位置。": "Choose one folder and both Open receive folder and a record's Show in File Explorer will open it directly. Save an empty value or restore the default to follow each record's actual location again.",
+    "当前使用自定义定位文件夹": "Using a custom locate folder",
+    "当前自定义定位文件夹不可访问": "The custom locate folder is inaccessible",
+    "当前使用默认定位": "Using the default locate behavior",
+    "菜单打开接收文件夹；记录按钮定位并尽量选中对应文件。": "The menu opens the receive folder; each record button locates the file and selects it when possible.",
+    "定位文件夹路径": "Locate folder path",
+    "输入或粘贴完整文件夹路径，例如 D:\\手机接收": "Enter or paste a full folder path, for example D:\\Phone Inbox",
+    "填入当前接收文件夹": "Use current receive folder",
+    "已填入当前接收文件夹，点击「保存设置」后生效。": "Filled in the current receive folder. Choose Save settings to apply it.",
+    "请输入这台电脑上的完整文件夹路径（带盘符或网络共享路径均可）。可直接粘贴资源管理器「复制为路径」带引号的内容。保存时会检查文件夹是否存在，不会移动或改动里面的文件。": "Enter a full folder path on this PC (a drive letter or network share is fine). You can paste the quoted output of Copy as path in File Explorer. Saving checks that the folder exists; it does not move or change any files inside it.",
+    "恢复默认": "Restore default",
+    "恢复为跟随每条记录的实际位置": "Restore following each record's actual location",
+    "当前已是默认定位": "Already using the default locate behavior",
+    "保存设置": "Save settings",
+    "正在检查并保存…": "Checking and saving…",
+    "已保存：资源管理器定位将打开你指定的文件夹。": "Saved. File Explorer locate will open your chosen folder.",
+    "已恢复默认定位：将按记录的实际位置打开。": "Default locate restored. Records will open at their actual locations.",
+    "定位文件夹未保存：": "The locate folder was not saved: ",
+    "文件夹路径格式无效": "Invalid folder path format.",
+    "文件夹路径过长或包含无效字符": "The folder path is too long or contains invalid characters.",
+    "原电脑端设置文件不可读，未覆盖它；请先检查或移走原文件": "The existing PC settings file is unreadable and was not overwritten. Check it or move the original file first.",
+    "仅电脑本机可查看保存目录": "Saved locations can only be viewed on this PC.",
+    "仅电脑本机可修改定位文件夹": "The locate folder can only be changed on this PC.",
+    "缺少定位文件夹设置": "The locate folder setting is missing.",
+    "指定的文件夹不存在或无法访问，请检查路径后重试": "The specified folder does not exist or cannot be accessed. Check the path and try again.",
+    "指定路径不是文件夹，请输入文件夹的完整路径": "The specified path is not a folder. Enter the full path to a folder.",
+    "无法保存定位设置，请检查运行目录的写入权限": "Could not save locate settings. Check write permission for the runtime directory.",
+    "仅电脑本机可打开文件夹": "Folders can only be opened on this PC.",
+    "自定义定位文件夹当前不存在或无法访问，请到「自定义定位文件夹」重新指定": "The custom locate folder does not exist or cannot be accessed. Choose another one in Custom locate folder.",
+    "无法打开资源管理器": "Could not open File Explorer.",
+    "仅电脑本机可打开原文件": "Original files can only be opened on this PC.",
+    "无法在资源管理器中打开指定文件夹": "Could not open the specified folder in File Explorer.",
+    "本机文件已不存在": "The local file no longer exists.",
+    "无法在资源管理器中显示": "Could not show the file in File Explorer.",
+    "请求内容过大": "The request is too large.",
+    "请求读取失败": "Could not read the request.",
+    "请求中断": "The request was interrupted.",
+    "JSON 格式无效": "Invalid JSON format.",
+    "接口不存在": "The API endpoint does not exist."
   };
   var LANG = (function () {
-    if (IS_PC) return 'zh';
     var q = ''; try { q = String(new URLSearchParams(location.search).get('lang') || '').toLowerCase(); } catch (e) {}
     if (/^zh(?:[-_]|$)/.test(q)) return 'zh';
     if (/^en(?:[-_]|$)/.test(q)) return 'en';
+    // The PC workbench stays Chinese by default so existing desktop users see no
+    // change; ?lang=en (or its menu language item) enables the real English UI.
+    if (IS_PC) return 'zh';
     var nav = (navigator.languages && navigator.languages[0]) || navigator.language || '';
     return /^zh(?:[-_]|$)/i.test(nav) ? 'zh' : 'en';
   })();
@@ -230,12 +362,31 @@
     if (LANG !== 'en' || typeof raw !== 'string') return raw;
     if (Object.prototype.hasOwnProperty.call(EN, raw)) return EN[raw];
     var m = /^一次最多发送 (\d+) 个附件$/.exec(raw); if (m) return 'You can send up to ' + m[1] + ' attachments at a time.';
+    if (/^请输入完整路径，例如 /.test(raw)) return 'Enter a full path, such as D:\\Phone Inbox, or a network share folder.';
     return raw;
   }
-  function localizePhoneDocument() {
+  function localizeDocument() {
+    // 电脑端英文的实际排版适配：只在英文界面注入，中文原稿完全不受影响。
+    if (IS_PC && LANG === 'en') {
+      var enFit = document.createElement('style'); enFit.id = 'pc-en-fit';
+      enFit.textContent = [
+        'html[lang="en"] .brandline{gap:6px;font-size:12px;letter-spacing:1px}',
+        'html[lang="en"] .brandline .sep{display:none}',
+        'html[lang="en"] .brandline .conn{font-size:11.5px;letter-spacing:.8px}',
+        'html[lang="en"] .brandline .net-pill{height:24px;padding:0 9px;font-size:10.5px;letter-spacing:.35px}',
+        'html[lang="en"] .file{gap:9px;padding-right:8px}',
+        'html[lang="en"] .file .newtag{font-size:11px;letter-spacing:.3px;padding:4px 7px 5px;margin-left:0}',
+        'html[lang="en"] .file .x{width:32px}',
+        'html[lang="en"] .fname{font-size:18.5px;letter-spacing:.35px}',
+        'html[lang="en"] .fsub,html[lang="en"] .rsub{font-size:12.5px;letter-spacing:.25px}',
+        'html[lang="en"] .cap-sub{font-size:13px;letter-spacing:.35px}'
+      ].join('\n');
+      document.head.appendChild(enFit);
+    }
     if (LANG !== 'en') return;
     document.documentElement.lang = 'en'; document.title = 'Hongdou Transfer';
-    var roots = [document.querySelector('.screen'), document.getElementById('modalBackdrop')], attrs = ['aria-label', 'title', 'placeholder', 'aria-valuetext'];
+    // 手机的原生文件输入与 toast 位于 .screen 之外；本地化整个文档，连同隐藏控件的无障碍标签一起处理（此时尚未渲染任何用户数据）。
+    var roots = [IS_PC ? document.getElementById('desk') : document.body, document.getElementById('modalBackdrop')], attrs = ['aria-label', 'title', 'placeholder', 'aria-valuetext'];
     roots.forEach(function (root) {
       if (!root) return;
       var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null), node;
@@ -249,7 +400,7 @@
   var MAX_INPUT = IS_PC ? 160 : 132;
   var $ = function (id) { return document.getElementById(id); };
   var el = {};
-  ['connText','netNow','dateNow','timeNow','refreshBtn','menuBtn','deskMenu','menuRefresh','menuLocator','menuOpenFolder','menuInfo','recentBtn','recentLabel','recentName','recentBadge','filterImagesBtn','filterAllBtn','dial','dialLabel','pct','dialSub','ringInk','coverArt','coverImg','coverFallback','captionTitle','captionSub','prevBtn','nextBtn','dock','queue','msg','filePicker','cameraBtn','cameraPicker','videoBtn','videoPicker','sendBtn','inboxList','inboxCount','sentList','sentCount','inboxSection','sentSection','deviceModel','deviceName','modalBackdrop','modalTitle','modalMeta','modalBody','modalFoot','modalClose','toast'].forEach(function (id) { el[id] = $(id); });
+  ['connText','netNow','dateNow','timeNow','refreshBtn','menuBtn','deskMenu','menuRefresh','menuLocator','menuOpenFolder','menuInfo','langBtn','recentBtn','recentLabel','recentName','recentBadge','filterImagesBtn','filterAllBtn','dial','dialLabel','pct','dialSub','ringInk','coverArt','coverImg','coverFallback','captionTitle','captionSub','prevBtn','nextBtn','dock','queue','msg','filePicker','cameraBtn','cameraPicker','videoBtn','videoPicker','sendBtn','inboxList','inboxCount','sentList','sentCount','inboxSection','sentSection','deviceModel','deviceName','modalBackdrop','modalTitle','modalMeta','modalBody','modalFoot','modalClose','toast'].forEach(function (id) { el[id] = $(id); });
 
   var data = null;
   var loadError = null;
@@ -352,7 +503,7 @@
   }
   function sourceLabel(rec) {
     var incoming = rec.from !== SIDE;
-    if (SIDE === 'pc') return incoming ? '来自手机' : '发给手机';
+    if (SIDE === 'pc') return incoming ? L('来自手机') : L('发给手机');
     return incoming ? L('来自电脑') : L('发给电脑');
   }
   function shorten(name, max) {
@@ -478,10 +629,10 @@
   }
   function renderFooter() {
     if (IS_PC) {
-      if (!data || !data.server) { if (!data) { el.deviceModel.textContent = '设备信息暂不可用'; el.deviceName.textContent = '互传服务未连接'; } return; }
-      var label = data.server.label || '电脑'; var host = data.server.hostname || '本机名未知';
+      if (!data || !data.server) { if (!data) { el.deviceModel.textContent = L('设备信息暂不可用'); el.deviceName.textContent = L('互传服务未连接'); } return; }
+      var label = L(data.server.label || '电脑'); var host = data.server.hostname || L('本机名未知');
       el.deviceModel.textContent = label + ' · ' + host;
-      el.deviceName.textContent = '无账号体系 · 本机直连';
+      el.deviceName.textContent = L('无账号体系 · 本机直连');
       el.deviceModel.title = (data.server.platform || '') + (data.server.release ? ' ' + data.server.release : '');
     } else {
       el.deviceModel.textContent = phoneLabel();
@@ -668,8 +819,8 @@
   function selectForDisplay(id) { if (data && data.records.some(function (r) { return r.id === id; })) { selectedId = id; renderGallery(); renderRecent(); } }
   function emptyCopy(which) {
     if (filter === 'images' && data && data[which].length > 0) return [L('当前筛选下没有图片记录'), L('切回“全部记录”可以查看其他类型的真实记录。')];
-    if (which === 'inbox') return IS_PC ? ['接收列表是空的', '手机发来的文字、照片和文件会出现在这里。'] : [L('电脑没有待接收内容'), L('电脑发来内容后，会先出现在这里，再下载到本机。')];
-    return [L('还没有发送记录'), IS_PC ? '从上方发送坞发给手机的每一项都会记录在这里。' : L('从上方发送坞发给电脑的文字、照片和文件会记录在这里。')];
+    if (which === 'inbox') return IS_PC ? [L('接收列表是空的'), L('手机发来的文字、照片和文件会出现在这里。')] : [L('电脑没有待接收内容'), L('电脑发来内容后，会先出现在这里，再下载到本机。')];
+    return [L('还没有发送记录'), IS_PC ? L('从上方发送坞发给手机的每一项都会记录在这里。') : L('从上方发送坞发给电脑的文字、照片和文件会记录在这里。')];
   }
   function renderList(which) {
     var box = which === 'inbox' ? el.inboxList : el.sentList; var count = which === 'inbox' ? el.inboxCount : el.sentCount;
@@ -731,10 +882,10 @@
         if (selectedId === rec.id) { selectedId = data.records.length ? data.records[0].id : null; renderGallery(); }
         renderLists();
       }
-      if (phonePending) toast(LANG === 'en' ? 'Removed incoming item “' + shorten(rec.title, 24) + '”. Its temporary file was deleted from the PC queue; the original file on the PC is unaffected.' : '已移除待接收项“' + shorten(rec.title, 24) + '”；电脑待手机接收队列中的该暂存文件已删除，电脑原文件不受影响。', 'success', 3800);
-      else if (SIDE === 'phone') toast(LANG === 'en' ? 'Hid sent item “' + shorten(rec.title, 24) + '” on this phone. What the PC received is unaffected.' : '已从手机端隐藏发送记录“' + shorten(rec.title, 24) + '”；电脑收到的内容不受影响。', 'success', 3600);
-      else if (which === 'inbox') toast('已从电脑端接收列表隐藏“' + shorten(rec.title, 24) + '”；接收到的文件仍保留在本机接收文件夹。', 'success', 3800);
-      else toast('已从电脑端发送记录隐藏“' + shorten(rec.title, 24) + '”；不会撤回或删除手机端内容。', 'success', 3800);
+      if (phonePending) toast(LANG === 'en' ? 'Removed incoming item "' + shorten(rec.title, 24) + '". Its temporary file was deleted from the PC queue; the original file on the PC is unaffected.' : '已移除待接收项“' + shorten(rec.title, 24) + '”；电脑待手机接收队列中的该暂存文件已删除，电脑原文件不受影响。', 'success', 3800);
+      else if (SIDE === 'phone') toast(LANG === 'en' ? 'Hid sent item "' + shorten(rec.title, 24) + '" on this phone. What the PC received is unaffected.' : '已从手机端隐藏发送记录“' + shorten(rec.title, 24) + '”；电脑收到的内容不受影响。', 'success', 3600);
+      else if (which === 'inbox') toast(L('已从电脑端接收列表隐藏“') + shorten(rec.title, 24) + L('”；接收到的文件仍保留在本机接收文件夹。'), 'success', 3800);
+      else toast(L('已从电脑端发送记录隐藏“') + shorten(rec.title, 24) + L('”；不会撤回或删除手机端内容。'), 'success', 3800);
     } catch (e) { toast((phonePending ? L('移除待接收文件失败：') : L('隐藏记录失败：')) + friendly(e), 'error'); }
     finally { deleting.delete(rec.id); if (btn.isConnected) { btn.disabled = false; btn.removeAttribute('aria-busy'); } queueRefresh(); }
   }
@@ -871,7 +1022,7 @@
         resetTimer = setTimeout(function () { if (!b.isConnected) return; b.classList.remove('copied'); paint(false); }, 1800);
       } catch (e) {
         b.classList.remove('busy'); b.disabled = false; paint(false);
-        toast(IS_PC ? '复制失败，请选中框内文字后按 Ctrl+C 再试。' : L('复制失败，请长按预览框内文字，选中后点系统“拷贝”。'), 'error', 4200);
+        toast(L('复制失败，请选中框内文字后按 Ctrl+C 再试。'), 'error', 4200);
       }
     });
     return b;
@@ -881,9 +1032,9 @@
     if (btn) { btn.disabled = true; btn.classList.add('busy'); }
     try {
       var res = await apiJson('POST', '/api/records/' + encodeURIComponent(rec.id) + '/open', {});
-      if (res.launched) toast(res.custom ? '已在资源管理器中打开你指定的定位文件夹。' : '已在本机资源管理器中定位并选中文件。', 'success', 2600);
-      else toast(res.custom ? '已调用打开自定义定位文件夹动作；当前为测试模式，未实际启动资源管理器窗口。' : '已调用本机打开动作；当前为测试模式，未实际启动资源管理器窗口。', 'warn', 3600);
-    } catch (e) { toast('无法打开资源管理器：' + friendly(e), 'error', 4200); }
+      if (res.launched) toast(L(res.custom ? '已在资源管理器中打开你指定的定位文件夹。' : '已在本机资源管理器中定位并选中文件。'), 'success', 2600);
+      else toast(L(res.custom ? '已调用打开自定义定位文件夹动作；当前为测试模式，未实际启动资源管理器窗口。' : '已调用本机打开动作；当前为测试模式，未实际启动资源管理器窗口。'), 'warn', 3600);
+    } catch (e) { toast(L('无法打开资源管理器：') + friendly(e), 'error', 4200); }
     finally { if (btn && btn.isConnected) { btn.disabled = false; btn.classList.remove('busy'); } }
   }
   function openLocalButton(rec) {
@@ -899,24 +1050,24 @@
     showModal(rec.title, eyebrow, metaParts.join(' · '));
     var stage; var copySource = null;
     if (!rec.available) {
-      el.modalBody.appendChild(plainStage(rec.type || 'file', L('原文件当前不可用'), L('记录仍真实保留；对应的本机或暂存文件已不存在。可能已被移动、删除或尚未同步。')));
+      el.modalBody.appendChild(plainStage(rec.type || 'file', L('原文件当前不可用'), L('记录仍真实保留；对应的本机或暂存文件已不存在。可能已被移动、删除或尚未同步。', IS_PC ? 'The transfer record is still here, but the file it points to is missing. It may have been moved, deleted or not synced yet.' : 'The transfer record is still here, but the local or temporary file is missing. It may have been moved, deleted or not synced yet.')));
     } else if (rec.type === 'image') {
-      if (!isInlineImage(rec)) el.modalBody.appendChild(plainStage('image', L('此图片格式暂不内嵌预览'), L('可使用下方按钮保存原文件，再用本机相册或图像应用查看。')));
+      if (!isInlineImage(rec)) el.modalBody.appendChild(plainStage('image', L('此图片格式暂不内嵌预览'), L('可使用下方按钮保存原文件，再用本机相册或图像应用查看。', IS_PC ? 'Use the button below to locate the original in File Explorer, then open it with an image app.' : 'Use the button below to save the original, then open it with Photos or another app.')));
       else {
         stage = document.createElement('div'); stage.className = 'modal-stage';
         var img = document.createElement('img'); img.src = mediaUrl(rec); img.alt = rec.title; img.decoding = 'async';
-        img.addEventListener('error', function () { stage.remove(); el.modalBody.appendChild(plainStage('image', L('图片无法解码或暂不可用'), L('可使用下方按钮保存原文件后查看。'))); });
+        img.addEventListener('error', function () { stage.remove(); el.modalBody.appendChild(plainStage('image', L('图片无法解码或暂不可用'), L('可使用下方按钮保存原文件后查看。', IS_PC ? 'Use the button below to locate the original in File Explorer, then open it with an image app.' : 'Use the button below to save the original, then view it.'))); });
         stage.appendChild(img); el.modalBody.appendChild(stage);
       }
     } else if (rec.type === 'video') {
       stage = document.createElement('div'); stage.className = 'modal-stage';
       var video = document.createElement('video'); video.controls = true; video.preload = 'metadata'; video.playsInline = true; video.src = mediaUrl(rec); video.setAttribute('aria-label', L('视频预览：', 'Video preview: ') + rec.title);
-      video.addEventListener('error', function () { stage.remove(); el.modalBody.appendChild(plainStage('video', L('浏览器无法播放此视频格式'), L('可使用下方按钮保存原文件后播放。'))); });
+      video.addEventListener('error', function () { stage.remove(); el.modalBody.appendChild(plainStage('video', L('浏览器无法播放此视频格式'), L('可使用下方按钮保存原文件后播放。', IS_PC ? 'Use the button below to locate the original in File Explorer, then play it with a local app.' : 'Use the button below to save the original, then play it with another app.'))); });
       stage.appendChild(video); el.modalBody.appendChild(stage);
     } else if (rec.type === 'audio') {
       stage = document.createElement('div'); stage.className = 'modal-stage';
       var audio = document.createElement('audio'); audio.controls = true; audio.preload = 'metadata'; audio.src = mediaUrl(rec); audio.setAttribute('aria-label', L('音频预览：', 'Audio preview: ') + rec.title);
-      audio.addEventListener('error', function () { stage.remove(); el.modalBody.appendChild(plainStage('audio', L('浏览器无法播放此音频格式'), L('可使用下方按钮保存原文件后播放。'))); });
+      audio.addEventListener('error', function () { stage.remove(); el.modalBody.appendChild(plainStage('audio', L('浏览器无法播放此音频格式'), L('可使用下方按钮保存原文件后播放。', IS_PC ? 'Use the button below to locate the original in File Explorer, then play it with a local app.' : 'Use the button below to save the original, then play it with another app.'))); });
       stage.appendChild(audio); el.modalBody.appendChild(stage);
     } else if (rec.type === 'text') {
       var pre = document.createElement('pre'); pre.className = 'modal-text'; pre.textContent = L('正在读取完整内容…'); pre.setAttribute('aria-busy', 'true'); el.modalBody.appendChild(pre);
@@ -933,7 +1084,7 @@
       // 读取期间弹窗被关闭或已切换到其他记录：不再向新弹窗追加旧操作的按钮。
       if (!modalOpen || modalRecordId !== rec.id) return;
     } else {
-      el.modalBody.appendChild(plainStage(rec.type || 'file', L('此类型文件不内嵌预览'), LANG === 'en' ? 'This is a ' + kindLabel(rec.type).toLowerCase() + ' file. Download it to this device, then open it with a suitable app.' : '这是真实的' + kindLabel(rec.type) + '文件。' + (IS_PC ? '请使用下方按钮在资源管理器中定位它，再用本机应用打开。' : '请先下载到本机，再用相应应用打开。')));
+      el.modalBody.appendChild(plainStage(rec.type || 'file', L('此类型文件不内嵌预览'), LANG === 'en' ? 'This is a ' + kindLabel(rec.type).toLowerCase() + ' file. ' + (IS_PC ? 'Use the button below to locate it in File Explorer, then open it with a local app.' : 'Download it to this device, then open it with a suitable app.') : '这是真实的' + kindLabel(rec.type) + '文件。' + (IS_PC ? '请使用下方按钮在资源管理器中定位它，再用本机应用打开。' : '请先下载到本机，再用相应应用打开。')));
     }
     el.modalFoot.appendChild(closeButton(L('关闭')));
     if (rec.type === 'text' && copySource !== null) el.modalFoot.appendChild(copyTextButton(copySource));
@@ -945,67 +1096,67 @@
     if (btn) { btn.disabled = true; btn.classList.add('busy'); }
     try {
       var res = await apiJson('POST', '/api/open-inbox', {});
-      if (res.launched) toast(res.custom ? '已在资源管理器中打开你指定的定位文件夹。' : '已在资源管理器中打开本机接收文件夹。', 'success', 2600);
-      else toast(res.custom ? '已调用打开自定义定位文件夹动作；当前为测试模式，未实际启动资源管理器窗口。' : '已调用打开接收文件夹动作；当前为测试模式，未实际启动资源管理器窗口。', 'warn', 3600);
-    } catch (e) { toast('无法打开文件夹：' + friendly(e), 'error', 4200); }
+      if (res.launched) toast(L(res.custom ? '已在资源管理器中打开你指定的定位文件夹。' : '已在资源管理器中打开本机接收文件夹。'), 'success', 2600);
+      else toast(L(res.custom ? '已调用打开自定义定位文件夹动作；当前为测试模式，未实际启动资源管理器窗口。' : '已调用打开接收文件夹动作；当前为测试模式，未实际启动资源管理器窗口。'), 'warn', 3600);
+    } catch (e) { toast(L('无法打开文件夹：') + friendly(e), 'error', 4200); }
     finally { if (btn && btn.isConnected) { btn.disabled = false; btn.classList.remove('busy'); } }
   }
-  function infoRow(dl, term, value) { var dt = document.createElement('dt'); dt.textContent = term; var dd = document.createElement('dd'); dd.textContent = value == null || value === '' ? '未知' : String(value); dl.appendChild(dt); dl.appendChild(dd); }
+  function infoRow(dl, term, value) { var dt = document.createElement('dt'); dt.textContent = term; var dd = document.createElement('dd'); dd.textContent = value == null || value === '' ? L('未知') : String(value); dl.appendChild(dt); dl.appendChild(dd); }
   function openInfoModal() {
     lastFocused = el.menuBtn; modalMode = 'info'; modalRecordId = null;
-    showModal('本机与连接信息', '电脑端 · 真实运行状态', '以下信息来自当前互传服务与浏览器，不包含访问令牌。');
+    showModal(L('本机与连接信息', 'This PC & connection'), L('电脑端 · 真实运行状态'), L('以下信息来自当前互传服务与浏览器，不包含访问令牌。'));
     var dl = document.createElement('dl'); dl.className = 'info-grid';
-    infoRow(dl, '应用版本', data ? data.version : '尚未连接');
-    infoRow(dl, '运行角色', '电脑端 · 本机管理页');
-    infoRow(dl, '本机名称', data && data.server ? data.server.hostname : '尚未读取');
-    infoRow(dl, '操作系统', data && data.server ? data.server.platform + (data.server.release ? ' ' + data.server.release : '') : '尚未读取');
-    infoRow(dl, '当前网络类型', data && data.network ? networkDisplay(data.network) : '尚未读取');
-    infoRow(dl, '接收文件夹', data && data.local ? data.local.inboxPath : '尚未读取');
-    infoRow(dl, '文件夹状态', data && data.local ? (data.local.inboxExists ? '可访问' : '当前不存在') : '尚未读取');
+    infoRow(dl, L('应用版本'), data ? data.version : L('尚未连接'));
+    infoRow(dl, L('运行角色'), L('电脑端 · 本机管理页'));
+    infoRow(dl, L('本机名称'), data && data.server ? data.server.hostname : L('尚未读取'));
+    infoRow(dl, L('操作系统'), data && data.server ? data.server.platform + (data.server.release ? ' ' + data.server.release : '') : L('尚未读取'));
+    infoRow(dl, L('当前网络类型'), data && data.network ? networkDisplay(data.network) : L('尚未读取'));
+    infoRow(dl, L('接收文件夹'), data && data.local ? data.local.inboxPath : L('尚未读取'));
+    infoRow(dl, L('文件夹状态'), data && data.local ? (data.local.inboxExists ? L('可访问') : L('当前不存在')) : L('尚未读取'));
     var locator = data && data.local ? data.local.locator : null;
-    infoRow(dl, '资源管理器定位', locator && locator.custom ? ('自定义 · ' + locator.folder + (locator.exists ? '' : '（当前不可访问）')) : '默认 · 跟随每条记录的实际位置');
-    infoRow(dl, '历史记录文件', data ? (data.historyAvailable ? '可读写' : '原文件不可读，已保护未覆盖') : '尚未读取');
+    infoRow(dl, L('资源管理器定位'), locator && locator.custom ? (L('自定义 · ') + locator.folder + (locator.exists ? '' : L('（当前不可访问）'))) : L('默认 · 跟随每条记录的实际位置'));
+    infoRow(dl, L('历史记录文件'), data ? (data.historyAvailable ? L('可读写') : L('原文件不可读，已保护未覆盖')) : L('尚未读取'));
     el.modalBody.appendChild(dl);
-    var note = document.createElement('p'); note.className = 'info-note'; note.textContent = '令牌只用于当前私有页面地址，不在此面板显示，也不会写入服务日志。接收文件夹和记录保存在这台电脑的互传运行目录或其配置位置；从这里修改会真实影响本机数据。';
+    var note = document.createElement('p'); note.className = 'info-note'; note.textContent = L('令牌只用于当前私有页面地址，不在此面板显示，也不会写入服务日志。接收文件夹和记录保存在这台电脑的互传运行目录或其配置位置；从这里修改会真实影响本机数据。');
     el.modalBody.appendChild(note);
-    el.modalFoot.appendChild(closeButton('关闭'));
-    var open = document.createElement('button'); open.type = 'button'; open.className = 'clay-btn primary'; open.innerHTML = ICONS.folder; open.appendChild(document.createTextNode('打开接收文件夹'));
-    if (!data || !data.local || !data.local.inboxExists) { open.disabled = true; open.title = '接收文件夹当前不存在'; }
+    el.modalFoot.appendChild(closeButton(L('关闭')));
+    var open = document.createElement('button'); open.type = 'button'; open.className = 'clay-btn primary'; open.innerHTML = ICONS.folder; open.appendChild(document.createTextNode(L('打开接收文件夹', 'Open receive folder')));
+    if (!data || !data.local || !data.local.inboxExists) { open.disabled = true; open.title = L('接收文件夹当前不存在'); }
     open.addEventListener('click', function () { openInbox(open); }); el.modalFoot.appendChild(open);
   }
   function openLocatorSettings() {
     if (!IS_PC) return;
     lastFocused = el.menuBtn; modalMode = 'locator'; modalRecordId = null;
-    showModal('自定义定位文件夹', '电脑端 · 资源管理器定位', '指定一个准确的文件夹后，「打开本机接收文件夹」和记录的「在资源管理器中显示」都会直接打开它。留空保存或恢复默认，则继续跟随每条记录的实际位置。');
+    showModal(L('自定义定位文件夹'), L('电脑端 · 资源管理器定位'), L('指定一个准确的文件夹后，「打开本机接收文件夹」和记录的「在资源管理器中显示」都会直接打开它。留空保存或恢复默认，则继续跟随每条记录的实际位置。'));
     var locator = data && data.local && data.local.locator ? data.local.locator : { custom: false, folder: '', exists: false };
     var defaultFolder = data && data.local ? data.local.inboxPath : '';
     var form = document.createElement('form'); form.className = 'locator-form'; form.noValidate = true;
     var status = document.createElement('div'); status.className = 'locator-status' + (locator.custom && !locator.exists ? ' warn' : locator.custom ? ' custom' : '');
     var statusDot = document.createElement('span'); statusDot.className = 'locator-status-dot'; statusDot.setAttribute('aria-hidden', 'true'); status.appendChild(statusDot);
     var statusCopy = document.createElement('div'); statusCopy.className = 'locator-status-copy';
-    var statusTitle = document.createElement('div'); statusTitle.className = 'locator-status-title'; statusTitle.textContent = locator.custom ? (locator.exists ? '当前使用自定义定位文件夹' : '当前自定义定位文件夹不可访问') : '当前使用默认定位';
-    var statusPath = document.createElement('div'); statusPath.className = 'locator-status-path'; statusPath.textContent = locator.custom ? locator.folder : '菜单打开接收文件夹；记录按钮定位并尽量选中对应文件。'; statusCopy.appendChild(statusTitle); statusCopy.appendChild(statusPath); status.appendChild(statusCopy); form.appendChild(status);
-    var label = document.createElement('label'); label.className = 'locator-label'; label.htmlFor = 'locatorInput'; label.textContent = '定位文件夹路径'; form.appendChild(label);
-    var input = document.createElement('input'); input.type = 'text'; input.id = 'locatorInput'; input.className = 'locator-input'; input.value = locator.custom ? locator.folder : ''; input.placeholder = '输入或粘贴完整文件夹路径，例如 D:\\手机接收'; input.autocomplete = 'off'; input.spellcheck = false; input.setAttribute('aria-describedby', 'locatorHint locatorMessage'); form.appendChild(input);
-    if (defaultFolder) { var fill = document.createElement('button'); fill.type = 'button'; fill.className = 'locator-fill'; fill.innerHTML = ICONS.folder; fill.appendChild(document.createTextNode('填入当前接收文件夹')); fill.title = defaultFolder; fill.addEventListener('click', function () { input.value = defaultFolder; input.focus(); input.setSelectionRange(input.value.length, input.value.length); setMessage('已填入当前接收文件夹，点击「保存设置」后生效。', ''); }); form.appendChild(fill); }
-    var hint = document.createElement('p'); hint.className = 'locator-hint'; hint.id = 'locatorHint'; hint.textContent = '请输入这台电脑上的完整文件夹路径（带盘符或网络共享路径均可）。可直接粘贴资源管理器「复制为路径」带引号的内容。保存时会检查文件夹是否存在，不会移动或改动里面的文件。'; form.appendChild(hint);
+    var statusTitle = document.createElement('div'); statusTitle.className = 'locator-status-title'; statusTitle.textContent = locator.custom ? (locator.exists ? L('当前使用自定义定位文件夹') : L('当前自定义定位文件夹不可访问')) : L('当前使用默认定位');
+    var statusPath = document.createElement('div'); statusPath.className = 'locator-status-path'; statusPath.textContent = locator.custom ? locator.folder : L('菜单打开接收文件夹；记录按钮定位并尽量选中对应文件。'); statusCopy.appendChild(statusTitle); statusCopy.appendChild(statusPath); status.appendChild(statusCopy); form.appendChild(status);
+    var label = document.createElement('label'); label.className = 'locator-label'; label.htmlFor = 'locatorInput'; label.textContent = L('定位文件夹路径'); form.appendChild(label);
+    var input = document.createElement('input'); input.type = 'text'; input.id = 'locatorInput'; input.className = 'locator-input'; input.value = locator.custom ? locator.folder : ''; input.placeholder = L('输入或粘贴完整文件夹路径，例如 D:\\手机接收'); input.autocomplete = 'off'; input.spellcheck = false; input.setAttribute('aria-describedby', 'locatorHint locatorMessage'); form.appendChild(input);
+    if (defaultFolder) { var fill = document.createElement('button'); fill.type = 'button'; fill.className = 'locator-fill'; fill.innerHTML = ICONS.folder; fill.appendChild(document.createTextNode(L('填入当前接收文件夹'))); fill.title = defaultFolder; fill.addEventListener('click', function () { input.value = defaultFolder; input.focus(); input.setSelectionRange(input.value.length, input.value.length); setMessage(L('已填入当前接收文件夹，点击「保存设置」后生效。'), ''); }); form.appendChild(fill); }
+    var hint = document.createElement('p'); hint.className = 'locator-hint'; hint.id = 'locatorHint'; hint.textContent = L('请输入这台电脑上的完整文件夹路径（带盘符或网络共享路径均可）。可直接粘贴资源管理器「复制为路径」带引号的内容。保存时会检查文件夹是否存在，不会移动或改动里面的文件。'); form.appendChild(hint);
     var message = document.createElement('div'); message.className = 'locator-message'; message.id = 'locatorMessage'; message.setAttribute('role', 'status'); message.setAttribute('aria-live', 'polite'); form.appendChild(message);
     function setMessage(text, tone) { message.textContent = text || ''; message.className = 'locator-message' + (tone ? ' ' + tone : ''); }
     var foot = document.createElement('div'); foot.className = 'locator-actions';
-    var reset = document.createElement('button'); reset.type = 'button'; reset.className = 'clay-btn locator-reset'; reset.textContent = '恢复默认'; reset.disabled = !locator.custom; reset.title = locator.custom ? '恢复为跟随每条记录的实际位置' : '当前已是默认定位'; foot.appendChild(reset);
+    var reset = document.createElement('button'); reset.type = 'button'; reset.className = 'clay-btn locator-reset'; reset.textContent = L('恢复默认'); reset.disabled = !locator.custom; reset.title = locator.custom ? L('恢复为跟随每条记录的实际位置') : L('当前已是默认定位'); foot.appendChild(reset);
     var spacer = document.createElement('span'); spacer.className = 'locator-spacer'; foot.appendChild(spacer);
-    var cancel = document.createElement('button'); cancel.type = 'button'; cancel.className = 'clay-btn'; cancel.textContent = '关闭'; cancel.addEventListener('click', closeModal); foot.appendChild(cancel);
-    var save = document.createElement('button'); save.type = 'submit'; save.className = 'clay-btn primary locator-save'; save.textContent = '保存设置'; foot.appendChild(save);
+    var cancel = document.createElement('button'); cancel.type = 'button'; cancel.className = 'clay-btn'; cancel.textContent = L('关闭'); cancel.addEventListener('click', closeModal); foot.appendChild(cancel);
+    var save = document.createElement('button'); save.type = 'submit'; save.className = 'clay-btn primary locator-save'; save.textContent = L('保存设置'); foot.appendChild(save);
     form.appendChild(foot);
     var busy = false;
     async function persist(value, trigger) {
-      if (busy) return; busy = true; input.disabled = true; save.disabled = true; reset.disabled = true; trigger.classList.add('busy'); setMessage('正在检查并保存…', '');
+      if (busy) return; busy = true; input.disabled = true; save.disabled = true; reset.disabled = true; trigger.classList.add('busy'); setMessage(L('正在检查并保存…'), '');
       try {
         var res = await apiJson('POST', '/api/locator-settings', { folder: value });
         busy = false;
         if (data && data.local) data.local.locator = res.locator;
-        toast(res.locator.custom ? '已保存：资源管理器定位将打开你指定的文件夹。' : '已恢复默认定位：将按记录的实际位置打开。', 'success', 3200); closeModal(); refreshState(false);
-      } catch (e) { busy = false; input.disabled = false; save.disabled = false; reset.disabled = !(data && data.local && data.local.locator && data.local.locator.custom); trigger.classList.remove('busy'); input.setAttribute('aria-invalid', 'true'); setMessage(friendly(e), 'error'); toast('定位文件夹未保存：' + friendly(e), 'error', 4200); input.focus(); }
+        toast(L(res.locator.custom ? '已保存：资源管理器定位将打开你指定的文件夹。' : '已恢复默认定位：将按记录的实际位置打开。'), 'success', 3200); closeModal(); refreshState(false);
+      } catch (e) { busy = false; input.disabled = false; save.disabled = false; reset.disabled = !(data && data.local && data.local.locator && data.local.locator.custom); trigger.classList.remove('busy'); input.setAttribute('aria-invalid', 'true'); setMessage(friendly(e), 'error'); toast(L('定位文件夹未保存：') + friendly(e), 'error', 4200); input.focus(); }
     }
     form.addEventListener('submit', function (e) { e.preventDefault(); input.removeAttribute('aria-invalid'); persist(input.value, save); });
     reset.addEventListener('click', function () { input.removeAttribute('aria-invalid'); persist('', reset); });
@@ -1220,7 +1371,7 @@
   function onVideoCapture() { return finishNativeCapture(el.videoPicker, 'video'); }
   function setSendingUI(on) {
     el.sendBtn.disabled = on; el.sendBtn.classList.toggle('busy', on); el.sendBtn.setAttribute('aria-busy', on ? 'true' : 'false');
-    el.sendBtn.setAttribute('aria-label', on ? L('正在发送，请稍候') : (IS_PC ? '发送到手机' : L('发送到电脑'))); el.sendBtn.title = on ? L('正在发送…') : (IS_PC ? '发送到手机（Ctrl+Enter）' : L('发送到电脑（Ctrl+Enter）'));
+    el.sendBtn.setAttribute('aria-label', on ? L('正在发送，请稍候') : (IS_PC ? L('发送到手机') : L('发送到电脑'))); el.sendBtn.title = on ? L('正在发送…') : (IS_PC ? L('发送到手机（Ctrl+Enter）') : L('发送到电脑（Ctrl+Enter）'));
     el.msg.readOnly = on; el.msg.setAttribute('aria-busy', on ? 'true' : 'false');
     el.dock.querySelector('.composer').classList.toggle('busy', on);
     Array.prototype.forEach.call(el.dock.querySelectorAll('.tool'), function (b) { b.disabled = on; });
@@ -1247,12 +1398,12 @@
       xhr.onload = function () {
         var body = null; try { body = JSON.parse(xhr.responseText || '{}'); } catch (e) {}
         if (xhr.status >= 200 && xhr.status < 300 && body && body.ok) resolve(body);
-        else reject(makeError(body && body.error ? localizeServerMessage(body.error) : L('附件“' + entry.file.name + '”上传失败（HTTP ' + xhr.status + '）', 'Could not upload “' + entry.file.name + '” (HTTP ' + xhr.status + ')'), { status: xhr.status }));
+        else reject(makeError(body && body.error ? localizeServerMessage(body.error) : L('附件“' + entry.file.name + '”上传失败（HTTP ' + xhr.status + '）', 'Could not upload "' + entry.file.name + '" (HTTP ' + xhr.status + ')'), { status: xhr.status }));
       };
-      xhr.onerror = function () { reject(makeError(L('附件“' + entry.file.name + '”上传中断：无法连接互传服务', 'Upload of “' + entry.file.name + '” was interrupted: cannot reach the transfer service'), { network: true })); };
-      xhr.onabort = function () { reject(makeError(L('附件“' + entry.file.name + '”上传已中止', 'Upload of “' + entry.file.name + '” was canceled'), { aborted: true })); };
-      xhr.ontimeout = function () { reject(makeError(L('附件“' + entry.file.name + '”上传超时', 'Upload of “' + entry.file.name + '” timed out'), { timeout: true })); };
-      try { xhr.send(entry.file); } catch (e) { var readError = L('浏览器无法读取附件“' + entry.file.name + '”：', 'This browser could not read “' + entry.file.name + '”: ') + (e.message || L('未知错误')); reject(makeError(readError)); }
+      xhr.onerror = function () { reject(makeError(L('附件“' + entry.file.name + '”上传中断：无法连接互传服务', 'Upload of "' + entry.file.name + '" was interrupted: cannot reach the transfer service'), { network: true })); };
+      xhr.onabort = function () { reject(makeError(L('附件“' + entry.file.name + '”上传已中止', 'Upload of "' + entry.file.name + '" was canceled'), { aborted: true })); };
+      xhr.ontimeout = function () { reject(makeError(L('附件“' + entry.file.name + '”上传超时', 'Upload of "' + entry.file.name + '" timed out'), { timeout: true })); };
+      try { xhr.send(entry.file); } catch (e) { var readError = L('浏览器无法读取附件“' + entry.file.name + '”：', 'This browser could not read "' + entry.file.name + '": ') + (e.message || L('未知错误')); reject(makeError(readError)); }
     });
   }
   async function sendDraft() {
@@ -1303,7 +1454,7 @@
     pending.forEach(cleanupUrl); pending = []; el.msg.value = ''; autoGrow(); renderQueue();
     if (attempt === usedAttempt) attempt = null; storeAttempt(); clearPersistedDraft();
     if (records.length) selectedId = records[0].id;
-    toast(LANG === 'en' ? 'Sent to PC: ' + count + (count === 1 ? ' item' : ' items') + ' saved and confirmed by the service.' : '已发送到' + (IS_PC ? '手机' : '电脑') + '：' + count + ' 项已由服务确认保存。', 'success', 2800);
+    toast(LANG === 'en' ? (IS_PC ? 'Sent to phone: ' : 'Sent to PC: ') + count + (count === 1 ? ' item' : ' items') + ' saved and confirmed by the service.' : '已发送到' + (IS_PC ? '手机' : '电脑') + '：' + count + ' 项已由服务确认保存。', 'success', 2800);
     pinSentOnNextRender = true; renderGallery(); renderRecent(); renderLists();
     queueRefresh();
     if (!IS_PC) armLanSwitch(3200, true);
@@ -1311,7 +1462,7 @@
 
   // ---------- Refresh, SSE, state application ----------
   function setRefreshBusy(on) {
-    el.refreshBtn.disabled = on; el.refreshBtn.classList.toggle('loading', on); el.refreshBtn.setAttribute('aria-busy', on ? 'true' : 'false'); el.refreshBtn.title = on ? L('正在读取真实状态…') : (IS_PC ? '刷新状态与记录' : L('刷新状态与记录'));
+    el.refreshBtn.disabled = on; el.refreshBtn.classList.toggle('loading', on); el.refreshBtn.setAttribute('aria-busy', on ? 'true' : 'false'); el.refreshBtn.title = on ? L('正在读取真实状态…') : L('刷新状态与记录');
   }
   function applyData(next) {
     data = next; loadError = null;
@@ -1387,8 +1538,8 @@
       if (!files.length && !dirs.length) { var hasText = Array.prototype.indexOf.call(e.dataTransfer.types || [], 'text/plain') >= 0; if (hasText || !sending) { e.preventDefault(); toast(hasText ? L('暂不支持拖入文字片段，请把文字粘贴到输入框；文件可直接拖入。') : L('没有读取到可发送的文件，请重新选择文件。'), 'warn', 3600); } return; }
       e.preventDefault();
       if (sending) { toast(L('正在发送，暂时不能更改附件；当前传输结束后再添加。'), 'warn', 3000); return; }
-      if (dirs.length && !files.length) { toast(LANG === 'en' ? 'Dropping folders is not supported (“' + dirs[0] + '”). Open the folder and choose its files instead.' : '暂不支持直接拖入文件夹“' + dirs[0] + '”。请打开文件夹后选择其中的文件。', 'warn', 4000); return; }
-      if (dirs.length) toast(LANG === 'en' ? 'Ignored folder “' + dirs[0] + '”; only dropped files were added.' : '已忽略文件夹“' + dirs[0] + '”，仅添加拖入的文件。', 'warn', 3200);
+      if (dirs.length && !files.length) { toast(LANG === 'en' ? 'Dropping folders is not supported ("' + dirs[0] + '"). Open the folder and choose its files instead.' : '暂不支持直接拖入文件夹“' + dirs[0] + '”。请打开文件夹后选择其中的文件。', 'warn', 4000); return; }
+      if (dirs.length) toast(LANG === 'en' ? 'Ignored folder "' + dirs[0] + '"; only dropped files were added.' : '已忽略文件夹“' + dirs[0] + '”，仅添加拖入的文件。', 'warn', 3200);
       addFiles(files);
     });
     window.addEventListener('dragover', function (e) { if (e.dataTransfer && e.dataTransfer.types && Array.prototype.indexOf.call(e.dataTransfer.types, 'Files') >= 0) e.preventDefault(); });
@@ -1402,9 +1553,10 @@
       else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
     });
     if (IS_PC) {
-      el.menuBtn.type = 'button'; el.menuBtn.setAttribute('aria-haspopup', 'menu'); el.menuBtn.setAttribute('aria-expanded', 'false'); el.menuBtn.title = '操作菜单';
+      el.menuBtn.type = 'button'; el.menuBtn.setAttribute('aria-haspopup', 'menu'); el.menuBtn.setAttribute('aria-expanded', 'false'); el.menuBtn.title = L('操作菜单');
       el.menuBtn.addEventListener('click', function () { if (menuOpen) closeMenu(false); else openMenu(); });
       el.menuRefresh.addEventListener('click', function () { closeMenu(true); refreshState(true); });
+      el.langBtn.addEventListener('click', function () { closeMenu(false); var target = new URL(location.href); target.searchParams.set('lang', LANG === 'zh' ? 'en' : 'zh'); location.assign(target.href); });
       el.menuLocator.addEventListener('click', function () { closeMenu(false); openLocatorSettings(); });
       el.menuOpenFolder.addEventListener('click', function () { var b = el.menuOpenFolder; closeMenu(true); openInbox(b); });
       el.menuInfo.addEventListener('click', function () { closeMenu(false); openInfoModal(); });
@@ -1529,7 +1681,7 @@
   }
 
   async function init() {
-    localizePhoneDocument();
+    localizeDocument();
     guardTouchOverscroll();
     initAdSlots();
     if (!IS_PC) { var secs = document.querySelectorAll('.list-card'); if (secs.length) { secs[0].id = secs[0].id || 'inboxSection'; if (secs.length > 1) secs[1].id = secs[1].id || 'sentSection'; } el.menuBtn.removeAttribute('aria-haspopup'); }
