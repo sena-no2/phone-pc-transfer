@@ -6,6 +6,8 @@ This guide is for the **optional browser direct-transfer app (v0.2.0 source prev
 
 > No Windows one-click installer exists for v0.2.0 yet. You run the real service from source with Node.js 20+. There is nothing to install with `npm install`, and no product account to register.
 
+**Why this route:** it does not call iCloud, so received files stay in a local folder on your PC instead of using iCloud storage. The phone page offers separate **Take a photo** and **Record a video** entries; with an empty draft, the capture is sent to the PC automatically when the system camera returns. The app does not itself add that capture to your phone's gallery or recompress photos and videos: files are transferred as original bytes, without resampling or transcoding. Device or camera-app settings may still save their own gallery copy or choose the capture format before handing the file to the browser.
+
 ## What you need
 
 | Item | Requirement |

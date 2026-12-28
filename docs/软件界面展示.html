@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="红豆传输浏览器直传版：手机照片和视频不进 iCloud、不占云盘空间；页内拍照或录像后自动回传电脑，不主动另存相册，不二次压缩原件。本地优先、MIT 开源。">
 <meta name="color-scheme" content="light">
 <title>可选方案｜浏览器直传版界面展示 · 红豆传输</title>
 <style>
@@ -42,7 +43,7 @@
     <div>
       <div class="eyebrow">Open-source preview · 两种方案 · 浏览器直传版界面</div>
       <h1 id="hero-title">把手机和电脑，<br><span class="accent">放回同一张桌面。</span></h1>
-      <p class="lead"><strong>红豆传输</strong> 现在有两套方案：<strong>原版 iCloud 快捷指令</strong>，以及可选的<strong>浏览器直传版</strong>。本页展示后者——电脑启动一个小服务，手机用浏览器直接收发文字、照片与文件，实时看到真实进度；它<strong>不经过 iCloud</strong>，也不需要注册账号。</p>
+      <p class="lead"><strong>红豆传输</strong> 现在有两套方案：<strong>原版 iCloud 快捷指令</strong>，以及可选的<strong>浏览器直传版</strong>。本页展示后者——电脑启动一个小服务，手机用浏览器直接收发文字、照片与文件，实时看到真实进度；它<strong>不经过 iCloud、不占云盘空间</strong>，也不需要注册账号。手机页还能<strong>直接拍照或录像，拍完自动回到电脑</strong>；应用不会主动在相册另存副本，也不对原图、原视频二次压缩。</p>
       <div class="hero-actions"><a class="btn ai" id="ai-open" href="https://github.com/sena-no2/phone-pc-transfer/blob/main/docs/AI部署助手.md" aria-haspopup="dialog" aria-controls="ai-dialog"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M10.8 2.7c.5 4.5 2.7 7 7.3 8.1-4.6 1.1-6.8 3.6-7.3 8.1-.5-4.5-2.7-7-7.3-8.1 4.6-1.1 6.8-3.6 7.3-8.1Z" fill="currentColor"/><path d="M19 15.2c.2 1.8 1.1 2.8 3 3.2-1.9.4-2.8 1.4-3 3.2-.2-1.8-1.1-2.8-3-3.2 1.9-.4 2.8-1.4 3-3.2Z" fill="currentColor" opacity=".72"/></svg>让 AI 帮我安装 <span class="arrow" aria-hidden="true">→</span></a><a class="btn dark" href="#showcase">先看软件界面 <span aria-hidden="true">↓</span></a><a class="btn ghost" href="https://github.com/sena-no2/phone-pc-transfer/blob/main/docs/开源说明书.md">打开详细说明书 <span aria-hidden="true">↗</span></a></div>
       <ul class="hero-facts" aria-label="浏览器直传版速览"><li><strong>2</strong><span>个方向 · 真实收发</span></li><li><strong>0</strong><span>账号与云端中转</span></li><li><strong>197</strong><span>条内置英文词条</span></li><li><strong>4/4</strong><span>自动测试通过</span></li></ul>
     </div>
@@ -61,12 +62,12 @@
   <div class="wrap">
     <div class="intro-grid">
       <div><span class="kicker">01 / 产品介绍</span><h2 id="intro-title">为偶尔一次互传，<br><em>少一点折腾。</em></h2></div>
-      <div class="section-intro"><p>给电脑传几张手机照片、把刚写好的文字带到手机上、临时发一个安装包或 PDF——这些小事不一定值得登录云盘，也不值得安装一整套陌生软件。</p><p>所以这里只有一台电脑上的小服务、两个浏览器页面和一整套诚实的反馈：<strong>文件真的到达、进度真的增长、失败真的可重试。</strong>手机端还内置中英双语，让不同语言的设备都能从容使用。</p></div>
+      <div class="section-intro"><p>给电脑传几张手机照片、把刚写好的文字带到手机上、临时发一个安装包或 PDF——这些小事不一定值得登录云盘，也不值得安装一整套陌生软件。</p><p>所以这里只有一台电脑上的小服务、两个浏览器页面和一整套诚实的反馈：<strong>文件真的到达、进度真的增长、失败真的可重试。</strong>手机端还能直接调用系统相机拍照或录像，空草稿时拍完自动回传电脑；不依赖云盘，也不主动在相册多留一份副本。界面内置中英双语，让不同语言的设备都能从容使用。</p></div>
     </div>
     <div class="value-grid">
-      <article class="value"><span class="value-num">01 / LOCAL FIRST</span><h3>本地优先，不绕远路</h3><p>内容在自己的电脑、手机与浏览器之间流转。没有云账号，也没有第三方消息服务替它中转。</p></article>
-      <article class="value"><span class="value-num">02 / REAL FEEDBACK</span><h3>每一步，都有真实依据</h3><p>从字节上传、服务端确认到原子落盘，界面只展示真实发生的事件；未确认成功，就不会假装完成。</p></article>
-      <article class="value"><span class="value-num">03 / HUMAN DETAILS</span><h3>顺手，也照顾细节</h3><p>草稿保护、失败重试、完整文字复制、触屏内部滚动与手机英文，让一次简单的互传真正省心。</p></article>
+      <article class="value"><span class="value-num">01 / ZERO CLOUD QUOTA</span><h3>不占 iCloud 空间，文件回到自己的电脑</h3><p>浏览器直传版不调用 iCloud，手机发来的照片、视频和文件直接保存到电脑本地接收目录；没有云账号，也没有第三方消息服务替它中转。只要别把接收目录设在 iCloud、OneDrive 等同步盘里。</p></article>
+      <article class="value"><span class="value-num">02 / CAPTURE &amp; GO</span><h3>拍完就回传，相册不留额外副本</h3><p>「拍照发电脑」「拍视频发电脑」调用系统相机，空草稿时拍完自动发到电脑接收文件夹。应用不会主动把这份直拍另存到手机相册；已有旧草稿只追加到队列，等你确认才发送。</p></article>
+      <article class="value"><span class="value-num">03 / ORIGINAL QUALITY</span><h3>原图、原视频送到，不二次压缩</h3><p>应用按原文件字节上传和落盘，不重采样、不转码、不降分辨率或码率。手机系统交给浏览器什么文件，就原样送到电脑；大视频只是需要更长的真实上传时间。</p></article>
     </div>
   </div>
 </section>
@@ -98,9 +99,9 @@
 
 <section class="section mobile" id="mobile" aria-labelledby="mobile-title">
   <div class="wrap">
-    <div class="mobile-head"><span class="kicker">03 / 手机端 · 中文与 ENGLISH</span><h2 id="mobile-title">随身发送坞，<br><em>中英文都从容。</em></h2><p class="section-intro">同样的灰度软陶与内嵌字体，把进度盘、发送区和真实记录收进一方口袋界面。触屏内部滚动、边界手势守卫、完整原文复制，以及一套自然内置的英文界面。</p></div>
+    <div class="mobile-head"><span class="kicker">03 / 手机端 · 中文与 ENGLISH</span><h2 id="mobile-title">随身发送坞，<br><em>中英文都从容。</em></h2><p class="section-intro">同样的灰度软陶与字体，把进度盘、发送区、拍照／录像直发和真实记录收进一方口袋界面。空草稿时按下「拍照发电脑」或「拍视频发电脑」，拍完回到页面就自动发到电脑；另有触屏滚动、边界手势守卫、完整原文复制，以及自然内置的英文界面。</p></div>
     <div class="zh-showcase">
-      <figure class="phone-figure"><button class="zoom phone-zoom" type="button" data-zoom="assets/screenshots/mobile-zh-idle.png" data-kind="portrait" data-caption="手机中文界面 · 待机：真实连接状态、最近预览、进度盘与发送坞、接收列表和发送记录。"><img src="assets/screenshots/mobile-zh-idle.png" width="780" height="2240" loading="lazy" alt="手机中文界面待机截图，显示已连接、本机回环、大号时钟、真实最近传输预览、待机进度盘、添加附件与收发列表。"><span class="hint">点击放大 ↗</span></button><figcaption class="phone-cap"><span class="lang-tag">ZH · 中文</span><strong>熟悉的中文，专注内容本身</strong><span>清晰的状态标签、柔光待机圆点与舒展输入区。手机只保留真实设备型号页脚，不带多余账号说明。</span></figcaption></figure>
+      <figure class="phone-figure"><button class="zoom phone-zoom" type="button" data-zoom="assets/screenshots/mobile-zh-capture.png" data-kind="portrait" data-caption="手机中文界面 · 拍照／录像直发：真实连接状态、进度盘与发送坞、独立的「拍照发电脑」「拍视频发电脑」入口、接收列表和发送记录。截图来自隔离测试服务，不含真实用户数据。"><img src="assets/screenshots/mobile-zh-capture.png" width="780" height="2240" loading="lazy" alt="手机中文界面截图，显示已连接、本机回环、待机进度盘、添加附件，以及下方两个独立入口：拍照发电脑和拍视频发电脑；再下面是接收列表与发送记录。"><span class="hint">点击放大 ↗</span></button><figcaption class="phone-cap"><span class="lang-tag">ZH · 中文</span><strong>拍完就回传，少一点来回操作</strong><span>「拍照发电脑」「拍视频发电脑」直接调用系统相机。空草稿时拍完自动发送到电脑接收文件夹，不主动在手机相册多存一份，也不对原图、原视频二次压缩。</span></figcaption></figure>
       <figure class="phone-figure"><button class="zoom phone-zoom" type="button" data-zoom="assets/screenshots/mobile-zh-copied.png" data-kind="portrait" data-caption="手机中文界面 · 文字预览复制成功：显示绿色勾号「已复制」，原文中的引号、&amp; 与 emoji 完整保留。"><img src="assets/screenshots/mobile-zh-copied.png" width="780" height="2240" loading="lazy" alt="手机中文文字预览弹窗，原文含引号、& 符号与闪亮 emoji，底部复制按钮显示绿色勾号已复制，并出现复制成功提示。"><span class="hint">点击放大 ↗</span></button><figcaption class="phone-cap"><span class="lang-tag">ZH · 中文</span><strong>一键复制完整原文</strong><span>不是截断标题，也不改写符号。Clipboard API 不可用时在点击手势内回退，成功显示绿色「已复制」。</span></figcaption></figure>
       <aside class="story-card"><span class="story-label">POCKET INTERFACE · 掌上细节</span><h3>把复杂留给后台，<br>把清爽交给屏幕。</h3><p>左侧圆形进度盘显示真实百分比与弧线，完成后亮起绿色勾号；右侧是支持多行增长的输入区与唯一带文字的回形针胶囊。</p><p>下方接收与发送记录各有界滚动，新内容、未读「新」和方向「发」一目了然，图片用真实内容预览。触屏下拉到顶不再继续拉伸页面，正常滚动与按钮输入不受影响。</p><div class="story-points"><span>真实进度盘</span><span>草稿可恢复</span><span>内部滚动与边界守卫</span><span>完整原文复制</span></div></aside>
     </div>
@@ -118,7 +119,7 @@
   <div class="wrap">
     <div class="features-head"><span class="kicker">04 / 功能特色 · Built with care</span><h2 id="features-title">所有反馈，<em>都来自真实发生的事。</em></h2><p class="section-intro">不营造虚假的进度，也不隐藏失败的真相。好用的背后，是一套把可靠性、恢复能力和细节体验都放在心上的设计。</p></div>
     <div class="feature-grid">
-      <article class="feature real"><span class="tag">REAL TRANSFER LIFECYCLE</span><h3>真实的字节，才配得上绿色的勾。</h3><p>附件逐个上传到隔离暂存区，真正的字节进度驱动界面；全部到齐、服务校验并原子提交成功后，才显示完成。文件按真实原字节落盘，界面不靠演示记录或假动画撑场面。</p><div class="flow"><span>选择内容</span><i>→</i><span>真实上传</span><i>→</i><span>校验确认</span><i>→</i><span>原子落盘</span></div><div class="real-seal" aria-hidden="true"><div><b>100%</b><small>REAL</small></div></div></article>
+      <article class="feature real"><span class="tag">REAL TRANSFER LIFECYCLE</span><h3>真实的字节，才配得上绿色的勾。</h3><p>附件逐个按原字节上传到隔离暂存区，不重采样、不转码；真正的字节进度驱动界面，全部到齐、服务校验并原子提交成功后，才显示完成。界面不靠演示记录或假动画撑场面。</p><div class="flow"><span>选择内容</span><i>→</i><span>真实上传</span><i>→</i><span>校验确认</span><i>→</i><span>原子落盘</span></div><div class="real-seal" aria-hidden="true"><div><b>100%</b><small>REAL</small></div></div></article>
       <article class="feature light draft"><span class="tag">DRAFT SAFETY</span><h3>草稿会等你回来</h3><p>文字与附件暂存在当前浏览器。刷新、调整视口后仍可恢复；只有服务确认成功后才会清空，失败时保留可重试的草稿与队列。</p></article>
       <article class="feature light retry"><span class="tag">SAFE RETRY</span><h3>失败可重试，却不重复落盘</h3><p>真实错误与未完成状态清楚可见。同一发送尝试带有幂等键，重试只提交一次；坏掉的历史文件受只读保护，不被静默覆盖。</p></article>
       <article class="feature light bilingual"><span class="tag">MOBILE · ZH / EN</span><h3>手机双语，自动就位</h3><p>中文系统保留原界面，非中文环境自动英文；内置 197 条词条，不依赖在线翻译。用户消息与文件名永远保持原样。</p><div class="lang-bubbles" aria-hidden="true"><span>中文 · 原汁原味</span><span>English · Built in</span></div></article>
@@ -133,7 +134,7 @@
     <div class="start-card quick"><span class="kicker">05 / QUICK START</span><h2 id="start-title">几步，开始真实互传。</h2><p class="desc">电脑安装 Node.js 20+，在项目目录启动本地服务。手机和电脑处于同一可信 Wi‑Fi / 局域网，或接入同一个 Tailscale 私有网络。</p><div class="code"><div class="code-top"><i></i><span>终端 · 从源码启动</span></div><pre><span class="pr">$</span> cd phone-pc-transfer
 <span class="pr">$</span> npm start <span class="comment"># 启动本地互传服务</span>
 <span class="pr">$</span> node src/access.cjs --show <span class="comment"># 机主查看私有地址</span></pre></div><p class="footnote">访问地址含私人令牌，请由机主本机查看，不要转发或截图公开。电脑端打开本机管理地址，手机打开对应私有地址即可。</p></div>
-    <div class="start-card trust"><span class="kicker">06 / PRIVACY &amp; BOUNDARIES</span><h2>本地优先，<br>也诚实说明边界。</h2><ul class="trust-list"><li><span><strong>内容留在自己的设备。</strong>没有遥测或云端中转，页面脚本、字体与样式由本地服务直接提供，无第三方运行时依赖。</span></li><li><span><strong>完成有依据，失败可恢复。</strong>暂存校验、原子提交、幂等重试与坏历史保护，让每一步都可解释。</span></li><li><span><strong>令牌像密码一样保管。</strong>管理员页仅回环访问，手机凭私有令牌；公开日志默认脱敏，请不要公开地址。</span></li></ul><div class="boundary-note"><b>请知悉</b><span>应用使用 HTTP，适合可信局域网或私有 VPN，<strong>不是</strong>端到端加密产品，也不应把端口直接暴露到公网。广告位默认关闭，不加载任何第三方广告。</span></div></div>
+    <div class="start-card trust"><span class="kicker">06 / PRIVACY &amp; BOUNDARIES</span><h2>本地优先，<br>也诚实说明边界。</h2><ul class="trust-list"><li><span><strong>内容留在自己的设备。</strong>浏览器直传版不调用 iCloud，照片、视频和文件保存在电脑本地接收目录，不占 iCloud 空间；页内直拍由应用直接回传，不主动另存到手机相册，也不二次压缩原件。没有遥测或云端中转，页面脚本、字体与样式由本地服务直接提供。</span></li><li><span><strong>完成有依据，失败可恢复。</strong>暂存校验、原子提交、幂等重试与坏历史保护，让每一步都可解释。</span></li><li><span><strong>令牌像密码一样保管。</strong>管理员页仅回环访问，手机凭私有令牌；公开日志默认脱敏，请不要公开地址。</span></li></ul><div class="boundary-note"><b>请知悉</b><span>应用使用 HTTP，适合可信局域网或私有 VPN，<strong>不是</strong>端到端加密产品，也不应把端口直接暴露到公网。广告位默认关闭，不加载任何第三方广告。</span></div></div>
   </div>
 </section>
 </main>

@@ -23,7 +23,8 @@
 | How it sends | iPhone Share Sheet → Shortcut → iCloud Drive `手机发送` folder → Windows iCloud Drive sync | Phone browser → local Node.js service on the PC → receive folder on the PC |
 | iCloud required? | **Yes. iCloud is the transport itself.** | **No.** It does not call iCloud or change your iCloud login. |
 | Requirements | iCloud for Windows, signed Shortcut on iPhone, iCloud Drive sync enabled | Windows 10/11 x64, Node.js 20 or newer, a modern phone browser, and a trusted local network or Tailscale private network |
-| Best for | Continuing an existing iPhone Share Sheet workflow | Direct transfers with real progress, previews, history, and per-side controls |
+| Cloud storage and phone gallery | Uses iCloud Drive sync and the associated iCloud storage | **No iCloud storage used**: attachments are saved to a local folder on your PC. In-page captures go straight back to the PC, and the app does not itself save an extra copy to your phone's Photos library. |
+| Best for | Continuing an existing iPhone Share Sheet workflow | Direct transfers with real progress, previews, history, per-side controls, and no extra cloud or gallery copy from in-page capture |
 
 Do not mix the two routes. Installing the browser app never requires installing, signing in to, or removing iCloud for Windows.
 
@@ -52,7 +53,10 @@ The rest of this README describes the **optional browser app**, not the iCloud S
 
 ### What it does
 
-- **Two-way transfer of text, photos, and arbitrary files.** Phone → PC items are saved into the PC receive folder. PC → phone items are staged as pending copies for the phone to download. Text is stored as readable UTF-8; attachments keep their original bytes.
+- **Shoot in the page, send to your PC, keep the gallery clean.** The phone page offers separate `Take a photo` and `Record a video` entries that request the system camera. With no existing draft, the captured file is sent to the PC receive folder automatically when the camera returns. The app does not itself save that captured copy to the phone's Photos library; sending an existing gallery item does not delete the original. A camera app or device that saves its own copy does so under its own settings.
+- **No second compression of photos or videos.** Attachments are uploaded and saved as the original file bytes: the app does not resample, transcode, lower resolution, or reduce bitrate. The capture format chosen by the phone or browser before handing the file over (for example JPEG/HEIC or MP4/MOV) is a device behavior, not compression by Hongdou Transfer. Large originals simply take as long as their real upload requires.
+- **No iCloud storage used; data stays on your own PC.** The browser app does not call iCloud. Text, photos, videos, and files from the phone go into the PC receive folder (by default under your local Documents folder; do not place the receive folder inside iCloud Drive, OneDrive, or another sync folder). PC → phone items are staged as pending copies for the phone to download. Only if you deliberately put the receive folder in a sync folder will that service decide whether to upload it.
+- **Two-way transfer of text, photos, and arbitrary files.** Text is stored as readable UTF-8 and attachments keep their original bytes. If a draft already contains text or attachments, a new capture is only appended to the queue and waits for your confirmation before anything is sent; old drafts are never sent silently.
 - **Real progress and recoverable failures.** Upload progress comes from the bytes sent by the browser plus server-sent events from the service. Interrupted transfers keep drafts or pending queues, and the same attempt can be retried idempotently without duplicate submissions.
 - **Visible state backed by real data.** Idle, sending, committed, failed, unread, and read states come from the service, filesystem, or browser persistence. There are no seeded demo records and no fake success.
 - **Designed for two screens.** The desktop is a compact Clay Mono workbench. The phone UI is touch-first and supports Chinese plus an automatic English interface for non-Chinese system locales. Both sides use the same real business logic with no frontend framework, bundler, or external CDN.
