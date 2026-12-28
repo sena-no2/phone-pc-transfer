@@ -8,6 +8,7 @@ const path = require('node:path');
 const os = require('node:os');
 const net = require('node:net');
 const http = require('node:http');
+const zlib = require('node:zlib');
 const crypto = require('node:crypto');
 const root = path.resolve(__dirname, '..');
 const entry = path.join(root, 'src', 'server.cjs');
@@ -20,6 +21,7 @@ async function stop(p) { if (!p || p.exitCode !== null || p.signalCode !== null)
 async function ready(p, base) { await waitFor(() => fs.existsSync(path.join(base, 'READY')), 1, 'never'); }
 async function waitReady(p, base) { await waitFor(async () => { if (p.exitCode !== null) throw new Error('服务提前退出'); try { const r = await fetch(base + '/apple-touch-icon.png'); if (r.status === 200) { await r.arrayBuffer(); return true; } } catch {} return false; }, 8000, 'service ready'); }
 async function req(url, opt = {}) { const r = await fetch(url, opt); const b = Buffer.from(await r.arrayBuffer()); return { status: r.status, headers: r.headers, body: b, json: (() => { try { return JSON.parse(b.toString('utf8')); } catch { return null; } })() }; }
+function rawGet(url, encoding) { return new Promise((resolve, reject) => { const u = new URL(url); const q = http.request({ hostname: u.hostname, port: u.port, path: u.pathname, method: 'GET', headers: { 'Accept-Encoding': encoding } }, (res) => { const chunks = []; res.on('data', (c) => chunks.push(c)); res.on('end', () => resolve({ status: res.statusCode, headers: res.headers, body: Buffer.concat(chunks) })); }); q.on('error', reject); q.end(); }); }
 function json(method, payload) { return { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }; }
 function sseOpen(url) { const ac = new AbortController(); const api = { events: [], status: 0, headers: null, close: () => ac.abort() }; api.done = fetch(url, { signal: ac.signal }).then(async (res) => { api.status = res.status; api.headers = res.headers; const reader = res.body.getReader(); const dec = new TextDecoder(); let buf = ''; (async () => { try { while (true) { const { value, done } = await reader.read(); if (done) break; buf += dec.decode(value, { stream: true }); let i; while ((i = buf.indexOf('\n\n')) >= 0) { const block = buf.slice(0, i); buf = buf.slice(i + 2); const line = block.split('\n').find((l) => l.startsWith('data: ')); if (line) { try { api.events.push(JSON.parse(line.slice(6))); } catch {} } } } } catch {} })(); return res; }); return api; }
 function slowPut(url, buf) { return new Promise((resolve, reject) => { const u = new URL(url); const r = http.request({ hostname: u.hostname, port: u.port, path: u.pathname, method: 'PUT', headers: { 'Content-Type': 'application/octet-stream', 'Content-Length': buf.length } }, (res) => { const chunks = []; res.on('data', (c) => chunks.push(c)); res.on('end', () => resolve({ status: res.statusCode, body: Buffer.concat(chunks).toString('utf8') })); }); r.on('error', reject); const half = Math.floor(buf.length / 2); r.write(buf.subarray(0, half)); setTimeout(() => r.end(buf.subarray(half)), 260); }); }
@@ -40,10 +42,11 @@ test('真实双向接口：定稿页面、SSE逐字节进度、失败重试、�
     assert.ok(active.out.includes('访问地址已脱敏'));
     for (const secret of [cfg.admin, cfg.phone]) { assert.equal(active.out.includes(secret), false); assert.equal(active.err.includes(secret), false); }
     assert.equal(/\/a\/|\/p\/|https?:\/\//.test(active.out + active.err), false);
-    // Final v5/v4 shells retain the original embedded fonts/CSS and expose no demo records.
+    // 电脑端保留原嵌入式界面；手机端把字体外置为可缓存资源并压缩 HTML/JS，样式与功能契约保持。
     for (const [side, url] of [['pc', pcBase], ['phone', phoneBase]]) {
-      const page = await req(url); assert.equal(page.status, 200); assert.ok(page.body.length > 4400000);
-      const txt = page.body.toString('utf8').replace(/\r\n/g, '\n'); assert.ok(txt.includes('<title>红豆传输</title>')); assert.ok(txt.includes('id="app-extra"')); const hdTheme = /<style id="hongdou-theme">([\s\S]*?)<\/style>/.exec(txt); assert.ok(hdTheme, '两端都加载正式主题'); const hdRules = hdTheme[1].replace(/\/\*[\s\S]*?\*\//g, '').trim(); assert.ok(hdRules.startsWith('.mini-send{color:#fff4e2;'), '红色只用于豆釉发送钮'); for (const untouched of ['.brandline', '.newtag', '.foot', ':root', 'radial-gradient(circle at 36%']) if (untouched === 'radial-gradient(circle at 36%') assert.ok(hdRules.includes(untouched), '发送钮保留豆釉'); else assert.equal(hdRules.includes(untouched), false, '克制主题不得覆盖原有样式：' + untouched); assert.ok(/(^|\n)\.mini-send\{/.test(hdRules) && hdRules.includes('.mini-send svg{filter:drop-shadow(') && hdRules.includes('.mini-send:focus-visible{outline-color:#9e3f48}'), '发送钮高光、图标阴影与焦点色'); assert.equal((txt.match(/@font-face/g) || []).length === 4, true); assert.ok(txt.includes('data:font/woff2;base64,'));
+      const page = await req(url); assert.equal(page.status, 200);
+      if (side === 'pc') assert.ok(page.body.length > 4400000); else assert.ok(page.body.length > 70000 && page.body.length < 120000, '手机页不再内嵌数 MB 字库');
+      const txt = page.body.toString('utf8').replace(/\r\n/g, '\n'); assert.ok(txt.includes('<title>红豆传输</title>')); assert.ok(txt.includes('id="app-extra"')); const hdTheme = /<style id="hongdou-theme">([\s\S]*?)<\/style>/.exec(txt); assert.ok(hdTheme, '两端都加载正式主题'); const hdRules = hdTheme[1].replace(/\/\*[\s\S]*?\*\//g, '').trim(); assert.ok(hdRules.startsWith('.mini-send{color:#fff4e2;'), '红色只用于豆釉发送钮'); for (const untouched of ['.brandline', '.newtag', '.foot', ':root', 'radial-gradient(circle at 36%']) if (untouched === 'radial-gradient(circle at 36%') assert.ok(hdRules.includes(untouched), '发送钮保留豆釉'); else assert.equal(hdRules.includes(untouched), false, '克制主题不得覆盖原有样式：' + untouched); assert.ok(/(^|\n)\.mini-send\{/.test(hdRules) && hdRules.includes('.mini-send svg{filter:drop-shadow(') && hdRules.includes('.mini-send:focus-visible{outline-color:#9e3f48}'), '发送钮高光、图标阴影与焦点色'); if (side === 'pc') { assert.equal((txt.match(/@font-face/g) || []).length, 4); assert.ok(txt.includes('data:font/woff2;base64,')); } else { assert.equal((txt.match(/@font-face/g) || []).length, 5); assert.equal(txt.includes('data:font/woff2;base64,'), false); }
       for (const demo of ['IMG_2041.PNG', '张大大的手机', 'iPhone 17 Pro Max', '6 PM', '>57<', '原图已经收到啦', '今晚聚餐的照片发你啦', '会议纪要.txt']) assert.equal(txt.includes(demo), false, '演示残留：' + demo);
       assert.equal(txt.includes('id="favBtn"'), false, '两端都应移除收藏按钮');
       if (side === 'pc') {
@@ -87,6 +90,23 @@ test('真实双向接口：定稿页面、SSE逐字节进度、失败重试、�
         for (const rule of ['background-attachment:fixed;', 'body{min-height:100vh;min-height:100dvh}', '--fit-top:22px;--fit-bottom:30px;--fit-gutter:17px', 'padding-top:calc(var(--fit-top) + env(safe-area-inset-top,0px));', 'padding-bottom:calc(var(--fit-bottom) + env(safe-area-inset-bottom,0px));', 'padding-left:calc(var(--fit-gutter) + env(safe-area-inset-left,0px));', '@media (hover:none) and (pointer:coarse){', '.toast{bottom:calc(26px + env(safe-area-inset-bottom,0px))!important}', '--fit-top:19px;--fit-bottom:26px;--fit-gutter:15px']) assert.ok(txt.includes(rule), '真机安全区规则：' + rule);
       }
     }
+    // 手机页传输瘦身：无内嵌字体/大块 base64；字体经同一令牌前缀提供且长期可缓存，常规字重保留原字体回退。
+    const phonePage = await req(phoneBase); const phoneTxt = phonePage.body.toString('utf8');
+    assert.equal(phoneTxt.includes('base64,'), false, '手机页不再内嵌大字体');
+    assert.ok(phoneTxt.includes('外置版本化 WOFF2 子集') && phoneTxt.includes('仅当动态文件名出现首屏子集未包含的字时按需下载'));
+    const fontPaths = [...phoneTxt.matchAll(/src:url\("([^"]+)"\) format\("woff2"\)/g)].map((m) => m[1]);
+    assert.equal(fontPaths.length, 5, '100/200/300/Regular 首屏子集与 Regular 保真回退');
+    assert.ok(fontPaths.every((x) => x.startsWith(new URL(phoneBase).pathname + '/assets/fonts/')), '字体必须留在带令牌的认证前缀下');
+    const fontSizes = [];
+    for (const fontPath of fontPaths) {
+      const f = await req(base + fontPath); assert.equal(f.status, 200); assert.match(String(f.headers.get('content-type')), /^font\/woff2/);
+      assert.equal(f.headers.get('cache-control'), 'public, max-age=31536000, immutable'); assert.equal(f.body.subarray(0, 4).toString('latin1'), 'wOF2'); assert.equal(Number(f.headers.get('content-length')), f.body.length); fontSizes.push(f.body.length);
+    }
+    assert.deepEqual(fontSizes, [183420, 178788, 806352, 219392, 790976], '首屏只加载前四个子集（约 1.39 MB）；完整 Regular 回退仅按需');
+    assert.equal((await req(base + '/assets/fonts/' + path.basename(fontPaths[0]))).status, 404, '无令牌不能获取字体');
+    assert.equal((await req(phoneBase + '/assets/fonts/not-a-font.woff2')).status, 404);
+    const brPage = await rawGet(phoneBase, 'br'); assert.equal(brPage.status, 200); assert.equal(brPage.headers['content-encoding'], 'br'); assert.ok(brPage.body.length < phonePage.body.length / 2, '手机页经 Brotli 显著减小'); assert.ok(zlib.brotliDecompressSync(brPage.body).equals(phonePage.body), '压缩后字节与真实页面完全一致');
+    const plainJs = (await req(pcBase + '/assets/app.js')).body; const gzipJs = await rawGet(pcBase + '/assets/app.js', 'gzip'); assert.equal(gzipJs.status, 200); assert.equal(gzipJs.headers['content-encoding'], 'gzip'); assert.ok(gzipJs.body.length < plainJs.length / 2, '脚本经 gzip 显著减小'); assert.ok(zlib.gunzipSync(gzipJs.body).equals(plainJs), '解压后的脚本与真实脚本完全一致');
     const mobileCssPage = (await req(phoneBase)).body.toString('utf8'); for (const marker of ['/* 手机列表滚动流畅度：接收/发送列表不再各自成为 max-height:216px 的嵌套滚动区。', '.files,.recs{max-height:none;height:auto;overflow:visible;overscroll-behavior:auto}', '.files>.file,.recs>.rec{animation:none}', '.thumb img{filter:none}', '.file{box-shadow:0 1px 2px rgba(0,0,0,.11), inset 0 1px 0 rgba(255,255,255,.52)}']) assert.ok(mobileCssPage.includes(marker), '手机平滑滚动性能契约：' + marker);
     const js = await req(pcBase + '/assets/app.js'); assert.equal(js.status, 200); assert.ok(js.body.toString('utf8').includes('/api/events')); assert.equal(js.body.toString('utf8').includes('toggleFavorite'), false);
     const jsText = js.body.toString('utf8'); assert.ok(jsText.includes('function copyTextButton')); assert.ok(jsText.includes("if (rec.type === 'text' && copySource !== null) el.modalFoot.appendChild(copyTextButton(copySource));")); assert.equal(jsText.includes("if (IS_PC && rec.type === 'text' && copySource !== null)"), false); assert.ok(jsText.includes("if (fullText.length) copySource = fullText;")); assert.ok(jsText.includes("if (t.status === 'completed')")); assert.equal(jsText.includes("if (IS_PC && t.status === 'completed')"), false);

@@ -10,6 +10,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const os = require('node:os');
+const zlib = require('node:zlib');
 const { spawn } = require('node:child_process');
 const { loadSettings } = require('./config.cjs');
 
@@ -429,7 +430,38 @@ function sendFile(req, res, filePath, downloadName, inline, mime) {
 // ---------- Existing page rendering ----------
 const uiDir = path.join(__dirname, 'ui');
 const uiCache = {};
+const uiEncodedCache = new Map();
+const fontCache = new Map();
+const FONT_NAME = /^huchuan-glow-(?:100|200|300|400|400-fallback)\.[a-f0-9]{10}\.woff2$/;
 function uiFile(name) { if (uiCache[name] === undefined) uiCache[name] = fs.readFileSync(path.join(uiDir, name), 'utf8'); return uiCache[name]; }
+// 仅压缩界面 HTML / JS；外置字体本身已是 WOFF2，不再重复压缩。响应按本进程内容散列缓存。
+function sendUiText(req, res, text, contentType) {
+  const raw = Buffer.from(text, 'utf8');
+  const accept = String(req.headers['accept-encoding'] || '');
+  const encoding = /\bbr\b/.test(accept) ? 'br' : (/\bgzip\b/.test(accept) ? 'gzip' : '');
+  let body = raw;
+  if (encoding) {
+    const key = encoding + ':' + crypto.createHash('sha1').update(raw).digest('hex');
+    body = uiEncodedCache.get(key);
+    if (!body) {
+      try { body = encoding === 'br' ? zlib.brotliCompressSync(raw, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 5 } }) : zlib.gzipSync(raw, { level: 6 }); }
+      catch { encoding = ''; body = raw; }
+      if (encoding) uiEncodedCache.set(key, body);
+    }
+  }
+  const headers = { 'Content-Type': contentType, 'Content-Length': body.length, 'Vary': 'Accept-Encoding' };
+  if (encoding) headers['Content-Encoding'] = encoding;
+  res.writeHead(200, headers);
+  return res.end(body);
+}
+function sendFont(req, res, name) {
+  if (!FONT_NAME.test(name)) { res.writeHead(404); return res.end(); }
+  let font = fontCache.get(name);
+  if (!font) { try { font = fs.readFileSync(path.join(uiDir, 'fonts', name)); } catch { res.writeHead(404); return res.end(); } fontCache.set(name, font); }
+  res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+  res.writeHead(200, { 'Content-Type': 'font/woff2', 'Content-Length': font.length });
+  return res.end(font);
+}
 function renderPage(side, base) { let html = uiFile(side === 'pc' ? 'desktop.html' : 'mobile.html'); html = html.replace('<title>红豆传输</title>', '<title>红豆传输</title>\n<link rel="icon" type="image/x-icon" href="/favicon.ico?v=7">\n<link rel="apple-touch-icon" sizes="180x180" type="image/png" href="/apple-touch-icon-berry-glow.png">\n<meta name="apple-mobile-web-app-title" content="豆传">\n<meta name="application-name" content="豆传">'); return html.split('__BASE__').join(base); }
 function legacySend(req, res, isAdmin) {
   let original;
@@ -632,8 +664,9 @@ const server = http.createServer(async (req, res) => {
   const side = isAdmin ? 'pc' : 'phone', base = isAdmin ? ap : pp, sub = u.pathname.slice(base.length);
   try {
     if (sub.startsWith('/api/')) return await handleApi(req, res, side, sub, u);
-    if (req.method === 'GET' && sub === '') { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); return res.end(renderPage(side, base)); }
-    if (req.method === 'GET' && sub === '/assets/app.js') { res.writeHead(200, { 'Content-Type': 'application/javascript; charset=utf-8' }); return res.end(uiFile('app.js')); }
+    if (req.method === 'GET' && sub === '') { return sendUiText(req, res, renderPage(side, base), 'text/html; charset=utf-8'); }
+    if (req.method === 'GET' && sub === '/assets/app.js') { return sendUiText(req, res, uiFile('app.js'), 'application/javascript; charset=utf-8'); }
+    if (req.method === 'GET' && sub.startsWith('/assets/fonts/')) { return sendFont(req, res, sub.slice('/assets/fonts/'.length)); }
     if (req.method === 'GET' && sub === '/history') { return json(res, 200, history.filter((x) => !x.hidden.includes(side)).map((x) => ({ id: x.id, name: x.name, kind: x.from === side ? 'sent' : 'received' })).reverse()); }
     if (req.method === 'DELETE' && sub.startsWith('/history/')) { const entry = history.find((x) => x.id === sub.slice(9)); if (!entry) return fail(res, 404, '记录不存在'); if (!entry.hidden.includes(side)) entry.hidden.push(side); try { saveHistory(); broadcast({ type: 'update', reason: 'hidden' }); return json(res, 200, { ok: true }); } catch (e) { return fail(res, 500, '记录保存失败'); } }
     if (isPhone && req.method === 'DELETE' && sub.startsWith('/item/')) { const id = sub.slice(6), item = items.get(id); if (!item) return json(res, 404, { error: '文件不存在' }); return fs.unlink(item.path, (err) => { if (err) return json(res, 500, { error: '删除失败' }); items.delete(id); broadcast({ type: 'update', reason: 'item-removed' }); json(res, 200, { ok: true }); }); }
