@@ -1,8 +1,10 @@
-# Hongdou Transfer · One repository, two ways to send
+# Hongdou Transfer: Phone to PC, without leaving an extra copy on your phone.
 
 **English** | [简体中文](README.md)
 
-**Between two devices, share in a moment.** This project collects two independent workflows: the original **iCloud Shortcut** and an optional **browser direct-transfer** app. Pick one and follow only that route.
+**Browser direct transfer — your phone sends, your PC keeps.** Use your phone browser to hand text, photos, videos, and files straight to Hongdou Transfer on your PC: **no iCloud or cloud-drive relay, no account**, and attachments are saved to your computer as original bytes. After a confirmed send, the app **does not keep an extra content copy on your phone or build a separate phone-only transfer archive** — the transfer records and previewable originals live on your PC.
+
+> **Where this promise ends:** “no extra copy” means the app keeps none after a confirmed send; it does not wipe your phone. The original photos, videos, and files you pick remain on your phone; your system camera may save its own copy of an in-page capture, and an unfinished draft stays in your browser so it can recover, then clears after confirmed success. This is the headline for the optional **browser direct-transfer** route below. The repository also keeps the original **iCloud Shortcut**, which still depends on iCloud; the two workflows are independent.
 
 > **v0.2.0 open-source preview · MIT License.** The iCloud Shortcut is a signed original project that has passed static checks but has not yet been tested by importing and running it on a physical iPhone. The browser app is a run-from-source preview; no rebuilt Windows one-click installer is included. See [Security boundaries and known limitations](docs/en/SECURITY_AND_LIMITATIONS.md).
 

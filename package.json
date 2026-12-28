@@ -2,7 +2,7 @@
   "name": "phone-pc-transfer",
   "version": "0.2.0",
   "private": true,
-  "description": "红豆传输：在 Windows 上本地运行的轻量文字、图片与文件双向互传服务，手机用浏览器直接访问。",
+  "description": "红豆传输：手机传电脑，不在手机多留一份。浏览器直传版在 Windows 本地运行，文件落电脑、不靠云盘中转；附原版 iCloud 快捷指令。",
   "license": "MIT",
   "main": "src/server.cjs",
   "scripts": {
