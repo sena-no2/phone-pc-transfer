@@ -128,19 +128,19 @@ test('真实双向接口：定稿页面、SSE逐字节进度、失败重试、�
     assert.equal(draftBranch.includes('sendDraft('), false, '已有未发送草稿：只追加新媒体到队列，绝不自动发送旧草稿');
     for (const marker of ["if (el.cameraBtn) { el.cameraBtn.disabled = on; el.cameraBtn.setAttribute('aria-busy', on ? 'true' : 'false'); }", "if (el.videoBtn) { el.videoBtn.disabled = on; el.videoBtn.setAttribute('aria-busy', on ? 'true' : 'false'); }"]) assert.ok(jsText.includes(marker), '发送中应禁用并标记拍照和录像入口，完成后恢复：' + marker);
     assert.ok((jsText.match(/options && options\.quiet/g) || []).length === 2, '普通添加附件仍保留原提示，原生捕获路径静默入队以避免与自动发送反馈冲突');
-    // iOS 下载回归：不能把当前应用页顶层导航到附件（会被系统文件预览接管，缺少返回入口）。
+    // iOS 下载回归：Safari 普通页走真实同源 Blob 下载；独立主屏幕快捷页只给引导，不取文件、不触发预览，也不声称进入相册。
     assert.ok(jsText.includes("var IS_IOS = /iPad|iPhone|iPod/i.test(navigator.userAgent || '') || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);"), '需识别 iPhone/iPad 与 iPadOS 桌面 UA');
     const iosDlStart = jsText.indexOf('  function downloadButton(rec) {');
     const iosSaveFn = jsText.indexOf('  async function saveOnIOS(rec, btn) {', iosDlStart);
     const iosDlEnd = jsText.indexOf('  // ---------- 两端文字预览', iosDlStart);
     assert.ok(iosDlStart > 0 && iosSaveFn > iosDlStart && iosDlEnd > iosSaveFn); const iosButton = jsText.slice(iosDlStart, iosSaveFn); const iosSaver = jsText.slice(iosSaveFn, iosDlEnd);
     assert.ok(iosButton.includes("if (IS_IOS) {") && iosButton.includes("document.createElement('button')") && iosButton.includes("saveOnIOS(rec, b)"), 'iOS 分支必须用按钮保留当前页面，不得直接渲染附件链接');
-    for (const marker of ["cache: 'no-store'", "typeof navigator.share === 'function'", 'navigator.canShare({ files: [file] })', 'await navigator.share({ files: [file], title: name })', "shareError.name === 'AbortError'", 'var blobUrl = URL.createObjectURL(blob)', 'a.download = name', "toast(L('已取消保存，当前页面保持不变。'"]) assert.ok(iosSaver.includes(marker), 'iOS 保页下载契约：' + marker);
-    for (const forbidden of ['location.href', 'location.assign', 'location.replace', 'window.location', 'window.open']) assert.equal(iosSaver.includes(forbidden), false, 'iOS 保存过程不得导航或替换当前应用页：' + forbidden);
-    // 主屏幕图标是独立 WebClip：系统分享不可用时不得再触发 Blob/附件下载，只能在页内引导，保留关闭返回入口。
+    for (const marker of ["下载原视频到“文件”", "下载原图到“文件”", "下载原文件到“文件”", "如何下载视频", "查看下载方法"]) assert.ok(iosButton.includes(marker), 'iOS 下载按钮应直说文件去向或独立入口只能查看方法：' + marker);
+    for (const marker of ["cache: 'no-store'", "var blobUrl = URL.createObjectURL(blob)", 'a.download = name', "a.rel = 'noopener'", '不会自动进入相册', '“存储视频”', '在“文件”App 的“下载”里查看', '原文件已交给 Safari 下载']) assert.ok(iosSaver.includes(marker), 'Safari 真实文件下载契约：' + marker);
+    for (const forbidden of ['navigator.share', 'navigator.canShare', 'location.href', 'location.assign', 'location.replace', 'window.location', 'window.open']) assert.equal(iosSaver.includes(forbidden), false, 'iOS 下载不再依赖分享/相册路径，也不得导航替换当前应用页：' + forbidden);
     assert.ok(jsText.includes("navigator.standalone === true || !!(window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)"), '需识别 iOS 主屏幕 standalone WebClip');
-    const standaloneGuard = iosSaver.indexOf('if (IS_IOS_STANDALONE) {'), blobFallback = iosSaver.indexOf('var blobUrl = URL.createObjectURL(blob)'); assert.ok(standaloneGuard > 0 && blobFallback > standaloneGuard, '主屏幕模式必须在 Blob 回退之前拦截');
-    const standaloneBranch = iosSaver.slice(standaloneGuard, blobFallback); assert.ok(standaloneBranch.includes('return;') && standaloneBranch.includes('请长按上方的图片') && !standaloneBranch.includes('createObjectURL') && !standaloneBranch.includes('a.click()'), 'standalone 只能页内引导，不能触发下载导航');
+    const standaloneGuard = iosSaver.indexOf('if (IS_IOS_STANDALONE) {'), fetchStart = iosSaver.indexOf('var res = await fetch'), blobFallback = iosSaver.indexOf('var blobUrl = URL.createObjectURL(blob)'); assert.ok(standaloneGuard > 0 && fetchStart > standaloneGuard && blobFallback > fetchStart, '主屏幕模式必须在读取文件与 Blob 回退之前拦截');
+    const standaloneBranch = iosSaver.slice(standaloneGuard, fetchStart); assert.ok(standaloneBranch.includes('return;') && standaloneBranch.includes('没有 Safari 的下载界面') && standaloneBranch.includes('用 Safari 打开红豆传输') && !standaloneBranch.includes('createObjectURL') && !standaloneBranch.includes('a.click()'), 'standalone 只能页内准确引导，不耗流量取整份文件或触发下载预览');
 
     assert.ok(jsText.includes("function initAdSlots()"), '安全广告位脚本契约：' + "function initAdSlots()");
     assert.ok(jsText.includes("var adSlots = {};"), '安全广告位脚本契约：' + "var adSlots = {};");
@@ -176,7 +176,7 @@ test('真实双向接口：定稿页面、SSE逐字节进度、失败重试、�
     assert.equal(desktopHtml.includes('enFit'), false, '适配规则由脚本按语言注入，不改写内嵌中文定稿');
     // Empty real state, not demo values.
     let pc0 = (await req(pcBase + '/api/state')).json, ph0 = (await req(phoneBase + '/api/state')).json;
-    assert.equal(pc0.version, '0.2.0'); assert.equal(pc0.records.length, 0); assert.equal(pc0.inbox.length, 0); assert.equal(pc0.sent.length, 0); assert.ok(pc0.network && pc0.server.hostname); assert.equal(pc0.local.inboxExists, true); assert.equal(ph0.local, null); assert.equal(ph0.network.type, 'loopback');
+    assert.equal(pc0.version, '0.2.1'); assert.equal(pc0.records.length, 0); assert.equal(pc0.inbox.length, 0); assert.equal(pc0.sent.length, 0); assert.ok(pc0.network && pc0.server.hostname); assert.equal(pc0.local.inboxExists, true); assert.equal(ph0.local, null); assert.equal(ph0.network.type, 'loopback');
     pcEvents = sseOpen(pcBase + '/api/events'); phoneEvents = sseOpen(phoneBase + '/api/events'); await Promise.all([pcEvents.done, phoneEvents.done]);
     assert.equal(pcEvents.status, 200); assert.match(pcEvents.headers.get('content-type'), /^text\/event-stream/); assert.equal(pcEvents.headers.get('cache-control'), 'no-store, no-transform');
     // Input validation without allocating oversized files.

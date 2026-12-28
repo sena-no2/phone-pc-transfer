@@ -2,9 +2,9 @@
 
 **English** | [简体中文 README](../../README.md) | [Illustrated setup guide](https://sena-no2.github.io/phone-pc-transfer/en/installation.html) | [Security and limitations](SECURITY_AND_LIMITATIONS.md)
 
-This guide is for the **optional browser direct-transfer app (v0.2.0 source preview)**. It does not use iCloud and does not cover the original iCloud Shortcut.
+This guide is for the **optional browser direct-transfer app (v0.2.1 patch release of the source preview)**. It does not use iCloud and does not cover the original iCloud Shortcut.
 
-> No Windows one-click installer exists for v0.2.0 yet. You run the real service from source with Node.js 20+. There is nothing to install with `npm install`, and no product account to register.
+> No Windows one-click installer exists for v0.2.1 yet. You run the real service from source with Node.js 20+. There is nothing to install with `npm install`, and no product account to register.
 
 **Why this route:** it does not call iCloud, so received files stay in a local folder on your PC instead of using iCloud storage. The phone page offers separate **Take a photo** and **Record a video** entries; with an empty draft, the capture is sent to the PC automatically when the system camera returns. The app does not itself add that capture to your phone's gallery or recompress photos and videos: files are transferred as original bytes, without resampling or transcoding. Device or camera-app settings may still save their own gallery copy or choose the capture format before handing the file to the browser.
 
@@ -77,7 +77,7 @@ npm test
 npm start
 ```
 
-The optional self-test should report `tests 4`, `pass 4`, `fail 0` for v0.2.0. The service is ready when you see `红豆传输已启动` and a note that access addresses are redacted. **Rendered addresses are intentionally not printed here or written to logs**, so a missing URL in the output is normal, not an error.
+The optional self-test should report tests 7, pass 7, fail 0 for v0.2.1 (measured locally on this patch). The service is ready when you see `红豆传输已启动` and a note that access addresses are redacted. **Rendered addresses are intentionally not printed here or written to logs**, so a missing URL in the output is normal, not an error.
 
 Keep this first terminal running. It is now the service. To stop it later, press `Ctrl+C` there.
 
@@ -140,6 +140,17 @@ On the phone, enter a short text such as `Installation OK` and tap Send. A succe
 - a matching readable UTF-8 text file in the PC’s receive folder for items sent phone → PC.
 
 Try a small photo or file next. PC → phone items appear in the phone’s pending list to download; phone → PC items are saved into the PC receive folder shown by the helper.
+
+### Saving a received video on an iPhone
+
+Sending a video from the PC to the phone does **not** put it in Photos automatically. The supported real-file route uses Safari’s native download:
+
+1. Open the private address in a **normal Safari tab**, open the received video, and tap **Download video to Files** at the bottom of the preview.
+2. The app fetches the complete original and hands it to Safari as a same-origin Blob download. When it finishes, open **Files → Downloads** to find the real original video. It does not appear in Photos through this route.
+3. **To keep it in Photos:** open the video in Files → tap Share → **Save Video**. This is a manual iOS step; the app does not write to the photo library.
+4. Photos and other files use the same real-file download buttons, labelled Download photo to Files and Download file to Files. **A standalone home-screen icon has no Safari download interface:** it only shows How to download video / How to download and explains the Safari steps. It does not fetch the whole file or open a preview. To recreate the icon, open Hongdou Transfer in Safari → Share → Add to Home Screen, and turn off **Open as Web App**. If the new icon still opens full-screen, use a Safari tab.
+
+Automated tests cover the button labels, same-origin Blob handoff on a normal page, no fetch from a standalone entry, and error recovery. **The final system download sheet, actual destination, and home-screen toggle have not been accepted on a physical iPhone.** See [Security boundaries and known limitations](SECURITY_AND_LIMITATIONS.md).
 
 ## Stop and restart later
 

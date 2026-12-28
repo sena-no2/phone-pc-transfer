@@ -6,7 +6,7 @@
 
 > **Where this promise ends:** “no extra copy” means the app keeps none after a confirmed send; it does not wipe your phone. The original photos, videos, and files you pick remain on your phone; your system camera may save its own copy of an in-page capture, and an unfinished draft stays in your browser so it can recover, then clears after confirmed success. This is the headline for the optional **browser direct-transfer** route below. The repository also keeps the original **iCloud Shortcut**, which still depends on iCloud; the two workflows are independent.
 
-> **v0.2.0 open-source preview · MIT License.** The iCloud Shortcut is a signed original project that has passed static checks but has not yet been tested by importing and running it on a physical iPhone. The browser app is a run-from-source preview; no rebuilt Windows one-click installer is included. See [Security boundaries and known limitations](docs/en/SECURITY_AND_LIMITATIONS.md).
+> **v0.2.1 patch release of the open-source preview · MIT License.** The iCloud Shortcut is a signed original project that has passed static checks but has not yet been tested by importing and running it on a physical iPhone. The browser app is a run-from-source preview; no rebuilt Windows one-click installer is included. See [Security boundaries and known limitations](docs/en/SECURITY_AND_LIMITATIONS.md).
 
 ## Quick links
 
@@ -64,13 +64,26 @@ The rest of this README describes the **optional browser app**, not the iCloud S
 - **Designed for two screens.** The desktop is a compact Clay Mono workbench. The phone UI is touch-first and supports Chinese plus an automatic English interface for non-Chinese system locales; the desktop defaults to Chinese and can switch to a real English interface from its actions menu. Both sides use the same real business logic with no frontend framework, bundler, or external CDN.
 - **Lightweight and local-first.** One Node.js process uses built-in modules only, with zero third-party production dependencies. Data, history, and pending files stay on your PC.
 
+### Saving PC → phone videos
+
+**No automatic Photos import — and no fake “Saved to Photos” message.** The real working route is to let **Safari download the original file into the Files app**:
+
+1. Open the private Hongdou Transfer address in a **normal Safari tab** on iPhone, then open a video sent from your PC in the received list.
+2. Tap **“Download video to Files”** at the bottom of the video preview. The app fetches the original file and hands it to Safari for download without navigating the current page to a file preview.
+3. When the download finishes, open the system **Files app → Downloads**. The real original video is there. Through this route it does **not** appear in Photos automatically.
+4. **To put it in your photo library:** open that video in Files → tap Share → **Save Video**. iOS adds it to Photos through the system share sheet; this is a manual step, not something Hongdou Transfer does for you.
+
+Photos and other files are likewise handed to Safari for saving to Files: the buttons in a normal page say “Download photo to Files” and “Download file to Files”.
+
+**A standalone home-screen icon (including an older full-screen shortcut) has no Safari download interface.** From those entry points the page does not download the real original; it only shows **“How to download video”** or **“How to download”** with instructions to use Safari. This avoids consuming data before promising a save destination that the standalone app cannot reach. To recreate the shortcut, open Hongdou Transfer in a normal Safari tab → Share → **Add to Home Screen**, and turn off **Open as Web App**. If the new icon still opens full-screen, use a Safari tab instead. Automated tests cover the UI contract and script behavior, but the actual system download sheet, destination, and home-screen toggle have **not yet been accepted on a physical iPhone**; see [Security boundaries and known limitations](docs/en/SECURITY_AND_LIMITATIONS.md).
+
 ### Supported network setups
 
 | Scenario | How the phone connects | Requirements |
 | --- | --- | --- |
 | **Same trusted Wi-Fi / LAN (default)** | `http://<PC-LAN-IP>:18766/p/<phone-token>` | Both devices can reach each other on one trusted router; the PC stays awake and the service keeps running. |
 | **Different networks via Tailscale** | Replace only the host with the PC’s Tailscale IPv4, for example `http://100.x.x.x:18766/p/<phone-token>` | Tailscale is installed on both devices, both sign in to the same tailnet, and both stay online. Mobile data on the phone can work. |
-| **Arbitrary public internet** | Not supported in v0.2.0 | There is no built-in relay, NAT traversal, or public HTTPS endpoint. |
+| **Arbitrary public internet** | Not supported in v0.2.1 | There is no built-in relay, NAT traversal, or public HTTPS endpoint. |
 
 **Automatic LAN return:** If the phone page was opened through the PC’s Tailscale address and later returns to the same Wi-Fi, it can switch itself back to the PC’s LAN address while idle (no message being typed, no pending attachments, no upload in progress, and no preview open). A reachable LAN probe reloads the same port and token path on the LAN origin and the status label becomes the local network; an unreachable probe keeps the Tailscale origin unchanged. Busy pages are never reloaded, so drafts stay put. A home-screen shortcut that still points at Tailscale corrects itself after opening and becoming idle. This changes only the access route, not uploads, stored files, history, or video previews; automatic return on a physical iPhone/Safari still needs manual validation.
 
@@ -111,7 +124,7 @@ For every screen, expected output, troubleshooting, and Tailscale details, see t
 
 ## Verification and project status
 
-- **Automated tests:** `npm test` runs four integration/real-function tests with temporary data and inbox directories on ephemeral loopback ports. Local result for v0.2.0: **4 passed, 0 failed**. GitHub Actions on Windows with Node.js **20.x** and **22.x** passed the tests and release-hygiene check.
+- **Automated tests:** npm test runs **7 automated tests** with Node’s built-in runner, temporary data/inbox directories, and ephemeral loopback ports. Local result for the v0.2.1 patch: **7 passed, 0 failed**. The 4 integration/real-function checks cover two-way transfers and recovery; 3 focused iOS-download checks cover the real same-origin Blob handoff on a normal page, honest guidance without fetching on a standalone home-screen app, and failure recovery. GitHub Actions also runs the suite and release-hygiene check on Windows with Node.js **20.x** and **22.x**; CI for the v0.2.0 release passed, while the v0.2.1 result cited here is local only.
 - **Release hygiene:** `npm run check:release` audits tracked public files, required notices, upstream Shortcut hashes, token patterns, and private-data boundaries.
 - **Browser coverage:** desktop and simulated mobile viewports, real upload progress, retries, persistence, previews, clipboard behavior, keyboard interaction, and English UI were exercised in isolated headless Chromium/Edge. This is not a substitute for testing every physical phone, Safari build, or real network.
 - **Known gaps:** no rebuilt signed one-click Windows installer yet; no updater; real LAN and Tailscale transfers on physical test devices still need human validation; the original iCloud Shortcut awaits real-device import and sync acceptance. Read the complete [security boundaries and known limitations](docs/en/SECURITY_AND_LIMITATIONS.md).

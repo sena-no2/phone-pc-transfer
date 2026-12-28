@@ -1,6 +1,6 @@
 'use strict';
 /*
- * 红豆传输 0.2.0
+ * 红豆传输 0.2.1
  * - 保留旧 /send /history /list /download /preview /item 接口，兼容已有配置与历史。
  * - 新界面使用同源认证前缀下的 /api/*：真实状态、SSE 实时进度、可恢复分批上传、原子提交。
  * - 仅使用 Node.js 内置模块；令牌只在内存与既有配置中，不写服务日志。
@@ -14,7 +14,7 @@ const zlib = require('node:zlib');
 const { spawn } = require('node:child_process');
 const { loadSettings } = require('./config.cjs');
 
-const APP_VERSION = '0.2.0';
+const APP_VERSION = '0.2.1';
 const MAX_FILE_BYTES = 2 * 1024 ** 3;
 const MAX_TOTAL_BYTES = 2 * 1024 ** 3;
 const MAX_FILES = 20;

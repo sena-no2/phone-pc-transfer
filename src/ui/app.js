@@ -4,7 +4,7 @@
   var SIDE = document.body.dataset.side;
   var IS_PC = SIDE === 'pc';
   // iOS / iPadOS：下载若直接导航到附件，会被系统接管为全屏文件预览，原页面可能失去返回入口。
-  // 识别出来后始终保留当前应用页面，改用系统分享面板或 Blob 下载，不再做顶层附件导航。
+  // 普通 Safari 页面保留当前页，用同源 Blob 下载真实原文件到“文件”；独立主屏幕快捷页只说明方法，不取文件、不伪装保存。
   var IS_IOS = /iPad|iPhone|iPod/i.test(navigator.userAgent || '') || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   // 主屏幕图标启动时是独立的 WebClip，没有 Safari 的地址栏/返回按钮；它的缓存和页面生命周期也与 Safari 标签页分开。
   // 在这种环境里尤其不能把顶层窗口交给附件或 Blob 预览，否则系统全屏预览会盖住整块 WebClip。
@@ -930,10 +930,17 @@
   }
   function closeButton(label) { var b = document.createElement('button'); b.type = 'button'; b.className = 'clay-btn'; b.textContent = label || L('关闭'); b.addEventListener('click', closeModal); return b; }
   function downloadButton(rec) {
-    // iOS 上不使用 <a href="…media?download=1"> 顶层跳转：Safari 会把附件接管为没有应用内返回按钮的系统预览。
+    // Safari 普通页面：先完整取回原文件，再用同源 Blob + download 交给 Safari，不导航当前应用页。
+    // 主屏幕独立图标没有 Safari 的下载界面：按钮只说明方法，不触发 Blob/附件预览，也不谎报保存成功。
     if (IS_IOS) {
       var b = document.createElement('button'); b.type = 'button'; b.className = 'clay-btn primary';
-      b.innerHTML = ICONS.download; b.appendChild(document.createTextNode(L('下载到本机'))); b.setAttribute('aria-label', L('下载原文件：', 'Download original file: ') + rec.title);
+      var label = IS_IOS_STANDALONE
+        ? (rec.type === 'video' ? L('如何下载视频', 'How to download video') : L('查看下载方法', 'How to download'))
+        : rec.type === 'video' ? L('下载原视频到“文件”', 'Download video to Files')
+        : rec.type === 'image' ? L('下载原图到“文件”', 'Download photo to Files')
+        : L('下载原文件到“文件”', 'Download file to Files');
+      b.innerHTML = ICONS.download; b.appendChild(document.createTextNode(label));
+      b.setAttribute('aria-label', IS_IOS_STANDALONE ? L('查看如何用 Safari 下载：', 'How to download in Safari: ') + rec.title : L('下载原文件到“文件”：', 'Download original to Files: ') + rec.title);
       b.addEventListener('click', function () { saveOnIOS(rec, b); });
       return b;
     }
@@ -944,47 +951,30 @@
   async function saveOnIOS(rec, btn) {
     if (btn.disabled) return;
     var name = rec.title || rec.name || L('文件');
+    // 不读取网络、不创建 Blob URL，更不把独立快捷页顶层导航到文件预览：那里没有返回按钮。
+    if (IS_IOS_STANDALONE) {
+      var hint = rec.type === 'image'
+        ? L('独立主屏幕图标不能调用 Safari 的原生下载。长按图片可选择“存储到照片”；要下载原图文件，请用 Safari 打开红豆传输后再点下载。', 'A home-screen web app cannot use Safari downloads. Touch and hold the image to save it to Photos; to download the original file, open Hongdou Transfer in Safari and tap the download button there.')
+        : rec.type === 'video'
+        ? L('独立主屏幕图标没有 Safari 的下载界面，不能把原视频存进“文件”。请用 Safari 打开红豆传输，点开这个视频，再点“下载原视频到‘文件’”；完成后在“文件”App 的“下载”里查看。', 'This home-screen app has no Safari download interface, so it cannot save the original video to Files. Open Hongdou Transfer in Safari, open this video, then tap Download video to Files. The file will appear in the Files app under Downloads.')
+        : L('独立主屏幕图标不能调用 Safari 的原生下载。请用 Safari 打开红豆传输，再点开原文件并下载到“文件”。', 'This home-screen app cannot use Safari downloads. Open Hongdou Transfer in Safari, then open the original file and download it to Files.');
+      toast(hint, 'warn', 10000);
+      return;
+    }
     btn.disabled = true; btn.classList.add('busy'); btn.setAttribute('aria-busy', 'true');
     try {
-      // 先完整取回文件，再决定保存方式；全程不离开当前页面。
+      // 普通 Safari 页面：先完整取回原文件，再由同源 Blob + download 交给 Safari 原生下载。
       var res = await fetch(mediaUrl(rec, true), { cache: 'no-store', credentials: 'same-origin' });
       if (!res.ok) throw makeError(L('下载失败（HTTP ' + res.status + '）', 'Download failed (HTTP ' + res.status + ')'), { status: res.status });
       var blob = await res.blob();
-      var mime = rec.mime || blob.type || 'application/octet-stream';
-      // 优先调用 iOS 原生分享面板：有明确的取消/完成，可选“存储到文件”或目标 App。
-      if (typeof File === 'function' && typeof navigator.share === 'function') {
-        var file = null;
-        try { file = new File([blob], name, { type: mime }); } catch (e) { file = null; }
-        if (file && (typeof navigator.canShare !== 'function' || navigator.canShare({ files: [file] }))) {
-          try {
-            await navigator.share({ files: [file], title: name });
-            toast(L('已交给系统分享面板处理。', 'Handed to the system share sheet.'), 'success', 2600);
-            return;
-          } catch (shareError) {
-            if (shareError && shareError.name === 'AbortError') {
-              toast(L('已取消保存，当前页面保持不变。', 'Save canceled. You are still on this page.'), 'warn', 2600);
-              return;
-            }
-            // 非取消类失败（例如权限策略）继续走保持当前页面的 Blob 下载。
-          }
-        }
-      }
-      // 从主屏幕图标启动的 WebClip：系统分享面板不可用时绝不触发附件/Blob 下载，否则会被全屏文件预览接管。
-      if (IS_IOS_STANDALONE) {
-        var standaloneHint = rec.type === 'image'
-          ? L('主屏幕图标内不能直接接管下载：请长按上方的图片，选择“存储到照片”；也可以关闭图标应用后从 Safari 打开红豆传输再下载。', 'Home-screen apps cannot take over downloads. Touch and hold the image above and choose Save to Photos, or open Hongdou Transfer in Safari to download.')
-          : L('主屏幕图标内暂时无法直接保存这个文件。请先点“关闭”留在应用内，或关闭图标应用后从 Safari 打开红豆传输再下载。', 'This home-screen app cannot save this file directly. Close this dialog to stay in the app, or reopen Hongdou Transfer in Safari to download.');
-        toast(standaloneHint, 'warn', 9000);
-        return;
-      }
-      // Safari 普通标签页回退：同源 Blob + download，不导航当前应用页面。即使系统弹出预览，原界面仍在下方。
       var blobUrl = URL.createObjectURL(blob);
       var a = document.createElement('a'); a.href = blobUrl; a.download = name; a.rel = 'noopener'; a.style.display = 'none';
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(function () { try { URL.revokeObjectURL(blobUrl); } catch (e) {} }, 60000);
-      toast(L('已交给系统保存；如出现文件预览，关闭预览即可回到红豆传输。', 'Save handed to iOS. If a preview opens, dismiss it to return to Hongdou Transfer.'), 'success', 3600);
+      if (rec.type === 'video') toast(L('原视频已交给 Safari 下载；完成后在“文件”App 的“下载”里查看，不会自动进入相册。需要存入相册时，请在“文件”里打开视频，点分享按钮后选择“存储视频”。', 'The original video was handed to Safari to download. When it finishes, open Files > Downloads; it does not enter Photos automatically. To add it to Photos, open the video in Files, tap Share, then Save Video.'), 'success', 9000);
+      else toast(L('原文件已交给 Safari 下载；完成后在“文件”App 的“下载”里查看。', 'The original file was handed to Safari to download. When it finishes, find it in Files > Downloads.'), 'success', 5600);
     } catch (e) {
-      toast(L('无法保存到本机：' + friendly(e), 'Could not save: ' + friendly(e)), 'error', 4600);
+      toast(L('无法下载到“文件”：' + friendly(e), 'Could not download to Files: ' + friendly(e)), 'error', 4600);
     } finally {
       if (btn.isConnected) { btn.disabled = false; btn.classList.remove('busy'); btn.removeAttribute('aria-busy'); }
     }
