@@ -20,6 +20,7 @@ const MAX_TOTAL_BYTES = 2 * 1024 ** 3;
 const MAX_FILES = 20;
 const MAX_TEXT_BYTES = 1024 * 1024;
 const MAX_JSON_BYTES = 2 * 1024 * 1024;
+const LAN_PROBE_GIF = Buffer.from('R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==', 'base64');
 const BATCH_TTL_MS = 30 * 60 * 1000;
 const RECEIPT_LIMIT = 500;
 let settings;
@@ -227,6 +228,27 @@ function networkOf(req) {
   }
   return { type: 'unknown', label: '网络未知' };
 }
+// Private LAN origins are only advertised to phone requests that arrived through the
+// Tailscale address. The phone uses them to return to direct LAN when it is at home.
+// Never include loopback, Tailscale/CGNAT, link-local, or non-private adapters.
+function lanOrigins() {
+  const found = [];
+  let interfaces = {};
+  try { interfaces = os.networkInterfaces(); } catch { return []; }
+  for (const entries of Object.values(interfaces)) for (const item of entries || []) {
+    if (!item || item.internal) continue;
+    if (item.family !== 'IPv4' && item.family !== 4) continue;
+    const address = String(item.address || '');
+    const parts = address.split('.').map(Number);
+    if (parts.length !== 4 || !parts.every((n) => Number.isInteger(n) && n >= 0 && n <= 255)) continue;
+    const isPrivate = parts[0] === 10 || (parts[0] === 172 && parts[1] >= 16 && parts[1] <= 31) || (parts[0] === 192 && parts[1] === 168);
+    if (!isPrivate || found.includes(address)) continue;
+    found.push(address);
+  }
+  const rank = (a) => a.startsWith('192.168.') ? 0 : a.startsWith('10.') ? 1 : 2;
+  found.sort((a, b) => rank(a) - rank(b));
+  return found.map((address) => 'http://' + address + ':' + settings.port);
+}
 function serverDevice() {
   const type = os.type();
   const label = type === 'Windows_NT' ? 'Windows 电脑' : (type === 'Darwin' ? 'Mac' : (type === 'Linux' ? 'Linux 电脑' : '电脑'));
@@ -246,13 +268,16 @@ function stateFor(side, req) {
   records = [...inbox, ...sent].filter((r) => { if (!r || !r.id || seen.has(r.id)) return false; seen.add(r.id); return true; }).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
   inbox.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
   sent.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-  return {
-    version: APP_VERSION, side, now: Date.now(), network: networkOf(req), server: serverDevice(),
+  const network = networkOf(req);
+  const state = {
+    version: APP_VERSION, side, now: Date.now(), network, server: serverDevice(),
     historyAvailable: historyHealthy,
     records, inbox, sent,
     activeTransfers: [...batches.values()].filter((b) => b.live).map((b) => transferView(b)),
     local: side === 'pc' ? { inboxPath: dest, inboxExists: fs.existsSync(dest), locator: locatorState() } : null,
   };
+  if (side === 'phone' && network.type === 'tailscale') state.lanOrigins = lanOrigins();
+  return state;
 }
 
 // ---------- Server-Sent Events ----------
@@ -666,6 +691,7 @@ const server = http.createServer(async (req, res) => {
     if (sub.startsWith('/api/')) return await handleApi(req, res, side, sub, u);
     if (req.method === 'GET' && sub === '') { return sendUiText(req, res, renderPage(side, base), 'text/html; charset=utf-8'); }
     if (req.method === 'GET' && sub === '/assets/app.js') { return sendUiText(req, res, uiFile('app.js'), 'application/javascript; charset=utf-8'); }
+    if (isPhone && req.method === 'GET' && sub === '/assets/lan-probe.gif') { res.writeHead(200, { 'Content-Type': 'image/gif', 'Content-Length': LAN_PROBE_GIF.length, 'Cache-Control': 'no-store' }); return res.end(LAN_PROBE_GIF); }
     if (req.method === 'GET' && sub.startsWith('/assets/fonts/')) { return sendFont(req, res, sub.slice('/assets/fonts/'.length)); }
     if (req.method === 'GET' && sub === '/history') { return json(res, 200, history.filter((x) => !x.hidden.includes(side)).map((x) => ({ id: x.id, name: x.name, kind: x.from === side ? 'sent' : 'received' })).reverse()); }
     if (req.method === 'DELETE' && sub.startsWith('/history/')) { const entry = history.find((x) => x.id === sub.slice(9)); if (!entry) return fail(res, 404, '记录不存在'); if (!entry.hidden.includes(side)) entry.hidden.push(side); try { saveHistory(); broadcast({ type: 'update', reason: 'hidden' }); return json(res, 200, { ok: true }); } catch (e) { return fail(res, 500, '记录保存失败'); } }

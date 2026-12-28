@@ -204,6 +204,15 @@ test('真实双向接口：定稿页面、SSE逐字节进度、失败重试、�
     // Range, real MIME and download disposition on media; true complete text.
     const ranged = await req(phoneBase + '/api/records/' + recs[2].id + '/media', { headers: { Range: 'bytes=0-7' } }); assert.equal(ranged.status, 206); assert.equal(ranged.headers.get('content-type'), 'image/png'); assert.equal(ranged.headers.get('content-range'), 'bytes 0-7/' + PNG.length); assert.ok(ranged.body.equals(PNG.subarray(0, 8)));
     const dl = await req(phoneBase + '/api/records/' + recs[2].id + '/media?download=1'); assert.equal(dl.status, 200); assert.equal(dl.headers.get('content-type'), 'application/octet-stream'); assert.match(dl.headers.get('content-disposition'), /^attachment; filename\*=UTF-8''/); assert.ok(dl.body.equals(PNG));
+    // 自动切回局域网：探针只在不含私有令牌时拒绝；探针是小 GIF、禁止缓存；状态只有 Tailscale 入站手机才会携带私有 LAN 候选。
+    assert.equal(ph.network.type, 'loopback'); assert.equal(ph.lanOrigins, undefined); assert.equal(pc.lanOrigins, undefined);
+    const probeGif = Buffer.from('R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==', 'base64');
+    const probe = await req(phoneBase + '/assets/lan-probe.gif?lan-probe=test'); assert.equal(probe.status, 200); assert.equal(probe.headers.get('content-type'), 'image/gif'); assert.equal(probe.headers.get('cache-control'), 'no-store'); assert.ok(probe.body.equals(probeGif), '真实可解码的 1×1 GIF 探针');
+    assert.equal((await req(base + '/assets/lan-probe.gif')).status, 404); assert.equal((await req(pcBase + '/assets/lan-probe.gif')).status, 404);
+    const autoJs = (await req(phoneBase + '/assets/app.js')).body.toString('utf8');
+    const autoServer = fs.readFileSync(entry, 'utf8');
+    for (const marker of ['if (side === \'phone\' && network.type === \'tailscale\') state.lanOrigins = lanOrigins();', "if (!isPrivate || found.includes(address)) continue;", "if (isPhone && req.method === 'GET' && sub === '/assets/lan-probe.gif')"]) assert.ok(autoServer.includes(marker), '服务端缺少局域网自动切换契约：' + marker);
+    for (const marker of ['function lanProbeUrls(origin)', 'new Image()', '/assets/lan-probe.gif', 'function safeToLeaveOrigin()', "!String(el.msg.value || '').trim() && !modalOpen", "data.network.type !== 'tailscale'", 'location.replace(target)', 'armLanSwitch(1400, false)', 'armLanSwitch(3200, true)', 'armLanSwitch(350, true)', "image.referrerPolicy = 'no-referrer'"]) assert.ok(autoJs.includes(marker), '客户端缺少局域网自动切换契约：' + marker);
     const txtApi = await req(phoneBase + '/api/records/' + recs[0].id + '/text'); assert.equal(txtApi.status, 200); assert.equal(txtApi.json.text, text); const noteApi = await req(pcBase + '/api/records/' + recs[3].id + '/text'); assert.equal(noteApi.json.text, note.toString('utf8')); assert.equal((await req(pcBase + '/api/records/' + recs[1].id + '/text')).status, 415);
     assert.equal((await req(pcBase + '/api/open-inbox', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })).json.launched, false);
     // Hide from PC is single-ended and leaves the physical outgoing copy and phone availability intact.

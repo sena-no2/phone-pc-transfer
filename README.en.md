@@ -70,6 +70,8 @@ The rest of this README describes the **optional browser app**, not the iCloud S
 | **Different networks via Tailscale** | Replace only the host with the PC’s Tailscale IPv4, for example `http://100.x.x.x:18766/p/<phone-token>` | Tailscale is installed on both devices, both sign in to the same tailnet, and both stay online. Mobile data on the phone can work. |
 | **Arbitrary public internet** | Not supported in v0.2.0 | There is no built-in relay, NAT traversal, or public HTTPS endpoint. |
 
+**Automatic LAN return:** If the phone page was opened through the PC’s Tailscale address and later returns to the same Wi-Fi, it can switch itself back to the PC’s LAN address while idle (no message being typed, no pending attachments, no upload in progress, and no preview open). A reachable LAN probe reloads the same port and token path on the LAN origin and the status label becomes the local network; an unreachable probe keeps the Tailscale origin unchanged. Busy pages are never reloaded, so drafts stay put. A home-screen shortcut that still points at Tailscale corrects itself after opening and becoming idle. This changes only the access route, not uploads, stored files, history, or video previews; automatic return on a physical iPhone/Safari still needs manual validation.
+
 Tailscale is a separate third-party networking service, not a dependency bundled with this project. It protects the private network path, but the app itself is still served over HTTP without application-layer end-to-end encryption. Do not port-forward the service to the public internet.
 
 ### Quick start (browser app)

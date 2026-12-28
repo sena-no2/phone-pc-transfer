@@ -284,6 +284,10 @@
   var dbPromise = null;
   var failedCovers = new Set();
   var pinSentOnNextRender = false;
+  var lanSwitchTimer = 0;
+  var lanSwitchBusy = false;
+  var lanSwitchDone = false;
+  var LAN_SWITCH_RETRY_MS = 15000;
   var TEXT_KEY = 'huchuan.draft.' + SIDE + '.text';
   var ATTEMPT_KEY = 'huchuan.draft.' + SIDE + '.attempt';
   var CLEAR_KEY = 'huchuan.draft.' + SIDE + '.clearedAt';
@@ -403,8 +407,66 @@
     el.connText.classList.toggle('on', sseOpen);
     el.connText.classList.toggle('off', !sseOpen);
     el.netNow.hidden = !sseOpen;
-    if (data && data.network) { el.netNow.textContent = networkDisplay(data.network); el.netNow.title = data.network.type === 'tailscale' ? L('Tailscale 私有网络 · 跨网连接', 'Tailscale private network') : networkDisplay(data.network); }
+    if (data && data.network) { el.netNow.textContent = networkDisplay(data.network); el.netNow.title = data.network.type === 'tailscale' ? L('Tailscale 私有网络 · 回到同一局域网后空闲时自动切换', 'Tailscale private network · switches back automatically when the LAN is reachable and idle') : networkDisplay(data.network); }
     else if (!sseOpen) el.netNow.textContent = L('检测中');
+  }
+  // ---------- Automatic return from Tailscale to LAN ----------
+  // The server advertises private LAN origins only for phone requests arriving on its
+  // Tailscale address. Switching reloads onto another origin, so never do it while a
+  // message, attachment, upload, or preview is active: drafts remain exactly where they are.
+  function lanProbeUrls(origin) {
+    try {
+      var u = new URL(origin);
+      if (u.protocol !== location.protocol || u.port !== location.port || u.hostname === location.hostname) return null;
+      if (u.username || u.password) return null;
+      var m = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(u.hostname);
+      if (!m) return null;
+      var a = m.slice(1).map(Number);
+      if (a.some(function (n) { return n < 0 || n > 255; })) return null;
+      var isPrivate = a[0] === 10 || (a[0] === 172 && a[1] >= 16 && a[1] <= 31) || (a[0] === 192 && a[1] === 168);
+      if (!isPrivate) return null;
+      u.pathname = location.pathname.replace(/\/+$/, '') + '/assets/lan-probe.gif';
+      u.search = '?lan-probe=' + Date.now() + '-' + Math.random().toString(36).slice(2, 8);
+      u.hash = '';
+      var probeUrl = u.href;
+      u.pathname = location.pathname; u.search = location.search; u.hash = location.hash;
+      return { probeUrl: probeUrl, targetUrl: u.href };
+    } catch (e) { return null; }
+  }
+  function probeLanOrigin(origin) {
+    return new Promise(function (resolve) {
+      var urls = lanProbeUrls(origin); if (!urls) return resolve('');
+      var image = new Image(); var settled = false;
+      var timer = setTimeout(function () { finish(false); }, 1500);
+      function finish(ok) { if (settled) return; settled = true; clearTimeout(timer); image.onload = image.onerror = null; if (!ok) { try { image.src = ''; } catch (e) {} } resolve(ok ? urls.targetUrl : ''); }
+      image.referrerPolicy = 'no-referrer';
+      image.onload = function () { finish(true); }; image.onerror = function () { finish(false); };
+      image.src = urls.probeUrl;
+    });
+  }
+  function safeToLeaveOrigin() { return !sending && pending.length === 0 && !String(el.msg.value || '').trim() && !modalOpen; }
+  function armLanSwitch(delay, reset) {
+    if (IS_PC || lanSwitchDone) return;
+    if (reset && lanSwitchTimer) { clearTimeout(lanSwitchTimer); lanSwitchTimer = 0; }
+    if (lanSwitchTimer || lanSwitchBusy) return;
+    if (!data || !data.network || data.network.type !== 'tailscale' || !Array.isArray(data.lanOrigins) || !data.lanOrigins.length) return;
+    var wait = typeof delay === 'number' ? delay : LAN_SWITCH_RETRY_MS;
+    lanSwitchTimer = setTimeout(function () { lanSwitchTimer = 0; attemptLanSwitch(); }, wait);
+  }
+  async function attemptLanSwitch() {
+    if (IS_PC || lanSwitchBusy || lanSwitchDone || !data || !data.network || data.network.type !== 'tailscale' || !Array.isArray(data.lanOrigins) || !data.lanOrigins.length) return;
+    if (document.hidden || navigator.onLine === false || !safeToLeaveOrigin()) { armLanSwitch(); return; }
+    lanSwitchBusy = true;
+    try {
+      for (var i = 0; i < data.lanOrigins.length; i++) {
+        var target = await probeLanOrigin(data.lanOrigins[i]);
+        if (!target || lanSwitchDone) continue;
+        if (!data || !data.network || data.network.type !== 'tailscale' || !safeToLeaveOrigin()) return;
+        lanSwitchDone = true;
+        location.replace(target);
+        return;
+      }
+    } catch (e) {} finally { lanSwitchBusy = false; if (!lanSwitchDone) armLanSwitch(); }
   }
   function phoneLabel() {
     var ua = navigator.userAgent || '';
@@ -1244,6 +1306,7 @@
     toast(LANG === 'en' ? 'Sent to PC: ' + count + (count === 1 ? ' item' : ' items') + ' saved and confirmed by the service.' : '已发送到' + (IS_PC ? '手机' : '电脑') + '：' + count + ' 项已由服务确认保存。', 'success', 2800);
     pinSentOnNextRender = true; renderGallery(); renderRecent(); renderLists();
     queueRefresh();
+    if (!IS_PC) armLanSwitch(3200, true);
   }
 
   // ---------- Refresh, SSE, state application ----------
@@ -1261,6 +1324,7 @@
     Array.from(live.keys()).forEach(function (id) { var cur = live.get(id); if (cur && (cur.status === 'uploading' || cur.status === 'committing') && !serverIds.has(id)) { live.delete(id); clearTimeout(expiryTimers.get(id)); expiryTimers.delete(id); } });
     (data.activeTransfers || []).forEach(handleTransfer);
     renderConnection(); renderLists(); renderGallery(); renderFooter(); renderDial();
+    if (!IS_PC) armLanSwitch(1400, false);
   }
   async function refreshState(manual) {
     if (refreshInFlight) { refreshAgain = true; if (manual) manualQueued = true; return; }
@@ -1480,6 +1544,11 @@
     renderDial(); renderQueue(); renderGallery(); renderRecent();
     connectEvents();
     refreshState(false);
+    if (!IS_PC) {
+      window.addEventListener('online', function () { armLanSwitch(350, true); });
+      window.addEventListener('offline', function () { if (lanSwitchTimer) { clearTimeout(lanSwitchTimer); lanSwitchTimer = 0; } });
+      document.addEventListener('visibilitychange', function () { if (!document.hidden) armLanSwitch(350, true); });
+    }
     window.addEventListener('beforeunload', function () { if (!draftTimer) return; clearTimeout(draftTimer); /* localStorage is already synchronous; IDB writes are queued immediately on file changes. */ });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();

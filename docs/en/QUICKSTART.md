@@ -129,6 +129,8 @@ Tailscale is an independent third-party service, not bundled with this project.
 3. In the phone’s `/p/` address, replace **only the host** LAN IP with that Tailscale IPv4. Keep the port (`18766` by default) and the private token unchanged. Mobile data on the phone is fine.
 4. Keep the PC awake and the service running while transferring. This route stays inside your Tailscale private network and does not create a public endpoint.
 
+**Automatic LAN return:** A phone page opened via Tailscale probes the PC’s LAN address in the background while idle. Once the phone is back on the same Wi-Fi and the LAN is reachable, it automatically switches to the same port and token path on the LAN origin and the status label becomes the local network. If the probe fails while away, the Tailscale address stays in use. The page is not reloaded while you are typing, while attachments are pending, during an upload, or while a preview is open; it switches after the draft is cleared or sending finishes. Only the access route changes. If a browser restricts LAN candidates, keep using the Tailscale address or enter the LAN address manually.
+
 ## 8. Verify with a real transfer
 
 On the phone, enter a short text such as `Installation OK` and tap Send. A successful setup shows:
