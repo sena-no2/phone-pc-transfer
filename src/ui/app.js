@@ -15,6 +15,9 @@
     "拍照发电脑": "Take a photo",
     "拍完自动发送到电脑接收文件夹": "Sends to your PC inbox automatically",
     "拍照并自动发送到电脑接收文件夹": "Take a photo and send it to your PC inbox automatically",
+    "拍视频发电脑": "Record a video",
+    "录完自动发送到电脑接收文件夹": "Sends to your PC inbox automatically",
+    "拍视频并自动发送到电脑接收文件夹": "Record a video and send it to your PC inbox automatically",
     "图片": "Image",
     "视频": "Video",
     "音频": "Audio",
@@ -246,7 +249,7 @@
   var MAX_INPUT = IS_PC ? 160 : 132;
   var $ = function (id) { return document.getElementById(id); };
   var el = {};
-  ['connText','netNow','dateNow','timeNow','refreshBtn','menuBtn','deskMenu','menuRefresh','menuLocator','menuOpenFolder','menuInfo','recentBtn','recentLabel','recentName','recentBadge','filterImagesBtn','filterAllBtn','dial','dialLabel','pct','dialSub','ringInk','coverArt','coverImg','coverFallback','captionTitle','captionSub','prevBtn','nextBtn','dock','queue','msg','filePicker','cameraBtn','cameraPicker','sendBtn','inboxList','inboxCount','sentList','sentCount','inboxSection','sentSection','deviceModel','deviceName','modalBackdrop','modalTitle','modalMeta','modalBody','modalFoot','modalClose','toast'].forEach(function (id) { el[id] = $(id); });
+  ['connText','netNow','dateNow','timeNow','refreshBtn','menuBtn','deskMenu','menuRefresh','menuLocator','menuOpenFolder','menuInfo','recentBtn','recentLabel','recentName','recentBadge','filterImagesBtn','filterAllBtn','dial','dialLabel','pct','dialSub','ringInk','coverArt','coverImg','coverFallback','captionTitle','captionSub','prevBtn','nextBtn','dock','queue','msg','filePicker','cameraBtn','cameraPicker','videoBtn','videoPicker','sendBtn','inboxList','inboxCount','sentList','sentCount','inboxSection','sentSection','deviceModel','deviceName','modalBackdrop','modalTitle','modalMeta','modalBody','modalFoot','modalClose','toast'].forEach(function (id) { el[id] = $(id); });
 
   var data = null;
   var loadError = null;
@@ -1127,26 +1130,32 @@
     if (sending) return;
     el.filePicker.accept = ACCEPT[kind] || ''; el.filePicker.multiple = true; el.filePicker.value = ''; el.filePicker.click();
   }
-  // 手机专属：capture="environment" 请求系统/浏览器使用默认后置相机拍照；网页无权指定某个第三方相机 App。
-  // 拍完返回的文件直接进入既有真实上传、原子提交与电脑接收目录落盘管线。只有原本没有任何草稿时才自动发送，绝不悄悄带走旧草稿。
-  function openCamera() {
-    if (sending || !el.cameraBtn || !el.cameraPicker) return;
-    el.cameraPicker.setAttribute('accept', 'image/*'); el.cameraPicker.setAttribute('capture', 'environment'); el.cameraPicker.multiple = false; el.cameraPicker.value = ''; el.cameraPicker.click();
+  // 手机专属：capture="environment" 请求系统/浏览器使用默认后置相机；image/* 为拍照，video/* 为录像。
+  // 网页不能遥控原生相机界面里的模式转盘或点名第三方 App，所以用两个独立入口请求对应模式。
+  function openNativeCapture(button, picker, accept) {
+    if (sending || !button || !picker) return;
+    picker.setAttribute('accept', accept); picker.setAttribute('capture', 'environment'); picker.multiple = false; picker.value = ''; picker.click();
   }
-  async function onCameraCapture() {
-    var chosen = Array.prototype.slice.call(el.cameraPicker.files || []); el.cameraPicker.value = '';
+  function openCamera() { openNativeCapture(el.cameraBtn, el.cameraPicker, 'image/*'); }
+  function openVideo() { openNativeCapture(el.videoBtn, el.videoPicker, 'video/*'); }
+  // 拍完/录完返回的文件走同一条既有真实上传、原子提交与电脑接收目录落盘管线。只有原本没有任何草稿时才自动发送，绝不悄悄带走旧草稿。
+  async function finishNativeCapture(picker, kind) {
+    var chosen = Array.prototype.slice.call(picker.files || []); picker.value = '';
     if (!chosen.length || sending) return;
     var autoSend = !el.msg.value && pending.length === 0;
-    await addFiles([chosen[0]], 'image', { quiet: true });
+    await addFiles([chosen[0]], kind, { quiet: true });
     var captured = pending.length > 0 && pending[pending.length - 1].file === chosen[0];
     if (!captured) return;
+    var isVideo = kind === 'video';
     if (autoSend) {
-      toast(L('照片已拍好，正在发送到电脑接收文件夹…', 'Photo captured. Sending it to your PC inbox…'), 'success', 1800);
+      toast(isVideo ? L('视频已录好，正在发送到电脑接收文件夹…', 'Video recorded. Sending it to your PC inbox…') : L('照片已拍好，正在发送到电脑接收文件夹…', 'Photo captured. Sending it to your PC inbox…'), 'success', 1800);
       await sendDraft();
     } else {
-      toast(L('照片已拍好并加入待发送队列。当前已有未发送草稿，请确认后点红色发送钮一起发送。', 'Photo captured and added to the queue. You already have an unsent draft: review it, then press the red send button to send them together.'), 'warn', 5600);
+      toast(isVideo ? L('视频已录好并加入待发送队列。当前已有未发送草稿，请确认后点红色发送钮一起发送。', 'Video recorded and added to the queue. You already have an unsent draft: review it, then press the red send button to send them together.') : L('照片已拍好并加入待发送队列。当前已有未发送草稿，请确认后点红色发送钮一起发送。', 'Photo captured and added to the queue. You already have an unsent draft: review it, then press the red send button to send them together.'), 'warn', 5600);
     }
   }
+  function onCameraCapture() { return finishNativeCapture(el.cameraPicker, 'image'); }
+  function onVideoCapture() { return finishNativeCapture(el.videoPicker, 'video'); }
   function setSendingUI(on) {
     el.sendBtn.disabled = on; el.sendBtn.classList.toggle('busy', on); el.sendBtn.setAttribute('aria-busy', on ? 'true' : 'false');
     el.sendBtn.setAttribute('aria-label', on ? L('正在发送，请稍候') : (IS_PC ? '发送到手机' : L('发送到电脑'))); el.sendBtn.title = on ? L('正在发送…') : (IS_PC ? '发送到手机（Ctrl+Enter）' : L('发送到电脑（Ctrl+Enter）'));
@@ -1154,6 +1163,7 @@
     el.dock.querySelector('.composer').classList.toggle('busy', on);
     Array.prototype.forEach.call(el.dock.querySelectorAll('.tool'), function (b) { b.disabled = on; });
     if (el.cameraBtn) { el.cameraBtn.disabled = on; el.cameraBtn.setAttribute('aria-busy', on ? 'true' : 'false'); }
+    if (el.videoBtn) { el.videoBtn.disabled = on; el.videoBtn.setAttribute('aria-busy', on ? 'true' : 'false'); }
     Array.prototype.forEach.call(el.queue.querySelectorAll('.a-x'), function (b) { b.disabled = on; });
   }
   function localProgress(pct, doneBytes, totalBytes, fileName, fileIndex, fileCount, batchId) {
@@ -1299,6 +1309,7 @@
     Array.prototype.forEach.call(el.dock.querySelectorAll('.tool'), function (b) { b.type = 'button'; b.addEventListener('click', function () { onPick(b.dataset.kind); }); });
     el.filePicker.addEventListener('change', function () { var chosen = Array.prototype.slice.call(el.filePicker.files || []); el.filePicker.value = ''; if (chosen.length) addFiles(chosen, el.filePicker.accept); });
     if (el.cameraBtn && el.cameraPicker) { el.cameraBtn.type = 'button'; el.cameraBtn.addEventListener('click', openCamera); el.cameraPicker.addEventListener('change', onCameraCapture); }
+    if (el.videoBtn && el.videoPicker) { el.videoBtn.type = 'button'; el.videoBtn.addEventListener('click', openVideo); el.videoPicker.addEventListener('change', onVideoCapture); }
     document.addEventListener('dragenter', function (e) { if (!e.dataTransfer || Array.prototype.indexOf.call(e.dataTransfer.types || [], 'Files') < 0) return; e.preventDefault(); dragDepth++; el.dock.classList.add('drag-over'); });
     document.addEventListener('dragover', function (e) { if (!e.dataTransfer) return; if (Array.prototype.indexOf.call(e.dataTransfer.types || [], 'Files') >= 0 || e.dataTransfer.items && e.dataTransfer.items.length) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; } });
     document.addEventListener('dragleave', function (e) { if (!el.dock.classList.contains('drag-over')) return; dragDepth = Math.max(0, dragDepth - 1); if (!dragDepth || e.clientX <= 0 || e.clientY <= 0) { dragDepth = 0; el.dock.classList.remove('drag-over'); } });

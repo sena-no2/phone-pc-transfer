@@ -68,10 +68,15 @@ test('真实双向接口：定稿页面、SSE逐字节进度、失败重试、�
         assert.ok(txt.includes('<input type="file" id="cameraPicker" accept="image/*" capture="environment" hidden tabindex="-1" aria-label="手机相机拍照">'), '拍照输入需使用标准 accept=image/*、capture=environment、单文件');
         assert.equal((txt.match(/id="cameraBtn"/g) || []).length, 1); assert.equal((txt.match(/<button class="tool(?: add-tool)?" type="button" data-kind=/g) || []).length, 1, '新增拍照入口不得改变原附件与发送钮枚举');
         assert.ok(txt.includes('.capture-action{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;'), '拍照入口至少 48px 高，并有独立布局，不与原胶囊挤压');
+        // 手机录像直发：独立 video/* 入口请求系统直接进入录像模式；不改拍照输入，也不假装能遥控原生相机模式切换。
+        assert.ok(txt.includes('class="capture-action" id="videoBtn" type="button"'), '手机端应有独立可见的拍视频发电脑入口');
+        assert.ok(txt.includes('<strong>拍视频发电脑</strong><small>录完自动发送到电脑接收文件夹</small>'), '录像入口应明确告知录完自动发送到接收文件夹');
+        assert.ok(txt.includes('<input type="file" id="videoPicker" accept="video/*" capture="environment" hidden tabindex="-1" aria-label="手机相机录制视频">'), '录像输入需使用标准 accept=video/*、capture=environment、单文件');
+        assert.equal((txt.match(/class="capture-action" id="(?:cameraBtn|videoBtn)"/g) || []).length, 2); assert.equal((txt.match(/id="videoBtn"/g) || []).length, 1); assert.ok(txt.includes('.capture-action + .capture-action{margin-top:8px}'), '两个原生捕获入口并排纵向排列并保留间距');
         assert.equal(txt.includes('id="coverFallback"'), false, '手机端真实移除侧预览位及旧箭头等 DOM'); assert.equal(txt.includes('class="cap-title"'), false);
         assert.ok(txt.includes('.headline{font-size:32px;gap:10px;letter-spacing:1px}')); assert.ok(txt.includes('.headline{font-size:29px;gap:8px;letter-spacing:.7px}'));
         assert.ok(txt.includes('.screen{width:100%;max-width:440px}'), '真机440 CSS宽自然铺满，保留390/360外不产生多余右边框'); assert.ok(txt.includes('.tool.add-tool{display:inline-flex;'));
-        assert.ok(/<div class="lower">[\s\S]*?<section class="clay dock" id="dock"[\s\S]*?<\/section>\s*<\/div>\s*<button class="capture-action" id="cameraBtn"[\s\S]*?<\/button>\s*<\/section>\s*<section class="clay list-card" id="inboxSection"/.test(txt), '发送卡真实移入 hero lower，拍照入口位于同一主卡片的输入坞之后');
+        assert.ok(/<div class="lower">[\s\S]*?<section class="clay dock" id="dock"[\s\S]*?<\/section>\s*<\/div>\s*<button class="capture-action" id="cameraBtn"[\s\S]*?<\/button>\s*<button class="capture-action" id="videoBtn"[\s\S]*?<\/button>\s*<\/section>\s*<section class="clay list-card" id="inboxSection"/.test(txt), '发送卡真实移入 hero lower，拍照与录像入口依次位于同一主卡片的输入坞之后');
         // 手机页脚只留品牌与真实设备型号；不闪现读取状态占位，也不显示账号未知或连接方式注释。
         assert.ok(txt.includes('<p class="foot" id="foot" aria-label="设备信息"><span class="foot-brand">红豆传输</span><span class="foot-sep"> · </span><span class="foot-device" id="deviceModel">读取设备信息…</span><span class="foot-sep" hidden> · </span><span class="foot-account" id="deviceName" hidden></span></p>'));
         assert.equal(txt.includes('账号未知'), false); assert.equal(txt.includes('浏览器直连'), false); assert.equal(txt.includes('读取连接状态'), false);
@@ -86,21 +91,23 @@ test('真实双向接口：定稿页面、SSE逐字节进度、失败重试、�
     const js = await req(pcBase + '/assets/app.js'); assert.equal(js.status, 200); assert.ok(js.body.toString('utf8').includes('/api/events')); assert.equal(js.body.toString('utf8').includes('toggleFavorite'), false);
     const jsText = js.body.toString('utf8'); assert.ok(jsText.includes('function copyTextButton')); assert.ok(jsText.includes("if (rec.type === 'text' && copySource !== null) el.modalFoot.appendChild(copyTextButton(copySource));")); assert.equal(jsText.includes("if (IS_PC && rec.type === 'text' && copySource !== null)"), false); assert.ok(jsText.includes("if (fullText.length) copySource = fullText;")); assert.ok(jsText.includes("if (t.status === 'completed')")); assert.equal(jsText.includes("if (IS_PC && t.status === 'completed')"), false);
     for (const marker of ['if (!el.coverArt) return;', "var cap = IS_PC ? MAX_INPUT : 112;", 'function updateQueueOverflow()']) assert.ok(jsText.includes(marker), '手机定稿脚本适配：' + marker);
-    // 手机拍照自动发送：标准相机捕获 → 既有真实上传/提交管线；只有没有旧草稿才自动发送，已有草稿必须由用户确认。
-    assert.ok(jsText.includes("'dock','queue','msg','filePicker','cameraBtn','cameraPicker','sendBtn'"), '拍照按钮与捕获输入必须纳入 DOM 引用初始化');
+    // 手机拍照/录像自动发送：标准原生捕获 → 既有真实上传/提交管线；只有没有旧草稿才自动发送，已有草稿必须由用户确认。
+    assert.ok(jsText.includes("'filePicker','cameraBtn','cameraPicker','videoBtn','videoPicker','sendBtn'"), '拍照、录像按钮与各自捕获输入必须纳入 DOM 引用初始化');
     assert.ok(jsText.includes('"拍照发电脑": "Take a photo"') && jsText.includes('"拍完自动发送到电脑接收文件夹": "Sends to your PC inbox automatically"'), '手机英文界面需包含拍照入口与自动发送说明');
-    const camStart = jsText.indexOf('  function openCamera() {'), camEnd = jsText.indexOf('  function setSendingUI(on) {', camStart); assert.ok(camStart > 0 && camEnd > camStart, '拍照与拍后处理函数应位于设置发送状态之前');
+    assert.ok(jsText.includes('"拍视频发电脑": "Record a video"') && jsText.includes('"录完自动发送到电脑接收文件夹": "Sends to your PC inbox automatically"') && jsText.includes('"拍视频并自动发送到电脑接收文件夹": "Record a video and send it to your PC inbox automatically"'), '手机英文界面需包含录像入口、自动发送说明与无障碍标签');
+    const camStart = jsText.indexOf('  function openNativeCapture('), camEnd = jsText.indexOf('  function setSendingUI(on) {', camStart); assert.ok(camStart > 0 && camEnd > camStart, '原生捕获与拍后处理函数应位于设置发送状态之前');
     const camCode = jsText.slice(camStart, camEnd);
-    for (const marker of ["if (sending || !el.cameraBtn || !el.cameraPicker) return;", "el.cameraPicker.setAttribute('accept', 'image/*'); el.cameraPicker.setAttribute('capture', 'environment'); el.cameraPicker.multiple = false; el.cameraPicker.value = ''; el.cameraPicker.click();"]) assert.ok(camCode.includes(marker), '点击拍照必须请求系统原生后置相机：' + marker);
+    for (const marker of ['if (sending || !button || !picker) return;', "picker.setAttribute('accept', accept); picker.setAttribute('capture', 'environment'); picker.multiple = false; picker.value = ''; picker.click();", "function openCamera() { openNativeCapture(el.cameraBtn, el.cameraPicker, 'image/*'); }", "function openVideo() { openNativeCapture(el.videoBtn, el.videoPicker, 'video/*'); }", "function onCameraCapture() { return finishNativeCapture(el.cameraPicker, 'image'); }", "function onVideoCapture() { return finishNativeCapture(el.videoPicker, 'video'); }"]) assert.ok(camCode.includes(marker), '拍照与录像必须分别请求系统原生 image/* 与 video/* 捕获：' + marker);
     assert.ok(jsText.includes("el.cameraBtn.addEventListener('click', openCamera); el.cameraPicker.addEventListener('change', onCameraCapture);"), '拍照按钮与相机返回事件必须真正绑定');
-    const capBody = camCode.slice(camCode.indexOf('  async function onCameraCapture() {'));
-    for (const marker of ["var chosen = Array.prototype.slice.call(el.cameraPicker.files || []); el.cameraPicker.value = '';", 'var autoSend = !el.msg.value && pending.length === 0;', "await addFiles([chosen[0]], 'image', { quiet: true });", 'var captured = pending.length > 0 && pending[pending.length - 1].file === chosen[0];', 'if (!captured) return;', 'await sendDraft();', '当前已有未发送草稿']) assert.ok(capBody.includes(marker), '拍后自动发送契约：' + marker);
-    assert.ok(capBody.indexOf('var autoSend') < capBody.indexOf('await addFiles'), '必须在把照片加入队列前判断是否原本为空草稿');
-    const autoBranch = capBody.slice(capBody.indexOf('if (autoSend) {'), capBody.indexOf('} else {')); const draftBranch = capBody.slice(capBody.indexOf('} else {'), capBody.lastIndexOf('}\n  function') > 0 ? capBody.length : capBody.length);
-    assert.ok(autoBranch.includes('await sendDraft();') && autoBranch.indexOf('toast(') < autoBranch.indexOf('await sendDraft();'), '空草稿：照片一返回即提示并自动调用真发送');
-    assert.equal(draftBranch.includes('sendDraft('), false, '已有未发送草稿：只追加待拍照片到队列，绝不自动发送旧草稿');
-    assert.ok(jsText.includes("if (el.cameraBtn) { el.cameraBtn.disabled = on; el.cameraBtn.setAttribute('aria-busy', on ? 'true' : 'false'); }"), '发送中应禁用并标记拍照入口，完成后恢复');
-    assert.ok((jsText.match(/options && options\.quiet/g) || []).length === 2, '普通添加附件仍保留原提示，拍照路径静默入队以避免与自动发送反馈冲突');
+    assert.ok(jsText.includes("el.videoBtn.addEventListener('click', openVideo); el.videoPicker.addEventListener('change', onVideoCapture);"), '录像按钮与相机返回事件必须真正绑定');
+    const capBody = camCode.slice(camCode.indexOf('  async function finishNativeCapture(picker, kind) {'));
+    for (const marker of ["var chosen = Array.prototype.slice.call(picker.files || []); picker.value = '';", 'var autoSend = !el.msg.value && pending.length === 0;', 'await addFiles([chosen[0]], kind, { quiet: true });', 'var captured = pending.length > 0 && pending[pending.length - 1].file === chosen[0];', 'if (!captured) return;', "var isVideo = kind === 'video';", 'await sendDraft();', "'视频已录好，正在发送到电脑接收文件夹…'", "'Video recorded. Sending it to your PC inbox…'", '视频已录好并加入待发送队列', 'Video recorded and added to the queue', '当前已有未发送草稿']) assert.ok(capBody.includes(marker), '拍后自动发送契约：' + marker);
+    assert.ok(capBody.indexOf('var autoSend') < capBody.indexOf('await addFiles'), '必须在把照片或视频加入队列前判断是否原本为空草稿');
+    const autoBranch = capBody.slice(capBody.indexOf('if (autoSend) {'), capBody.indexOf('} else {')); const draftBranch = capBody.slice(capBody.indexOf('} else {'));
+    assert.ok(autoBranch.includes('await sendDraft();') && autoBranch.indexOf('toast(') < autoBranch.indexOf('await sendDraft();'), '空草稿：照片或视频一返回即提示并自动调用真发送');
+    assert.equal(draftBranch.includes('sendDraft('), false, '已有未发送草稿：只追加新媒体到队列，绝不自动发送旧草稿');
+    for (const marker of ["if (el.cameraBtn) { el.cameraBtn.disabled = on; el.cameraBtn.setAttribute('aria-busy', on ? 'true' : 'false'); }", "if (el.videoBtn) { el.videoBtn.disabled = on; el.videoBtn.setAttribute('aria-busy', on ? 'true' : 'false'); }"]) assert.ok(jsText.includes(marker), '发送中应禁用并标记拍照和录像入口，完成后恢复：' + marker);
+    assert.ok((jsText.match(/options && options\.quiet/g) || []).length === 2, '普通添加附件仍保留原提示，原生捕获路径静默入队以避免与自动发送反馈冲突');
     // iOS 下载回归：不能把当前应用页顶层导航到附件（会被系统文件预览接管，缺少返回入口）。
     assert.ok(jsText.includes("var IS_IOS = /iPad|iPhone|iPod/i.test(navigator.userAgent || '') || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);"), '需识别 iPhone/iPad 与 iPadOS 桌面 UA');
     const iosDlStart = jsText.indexOf('  function downloadButton(rec) {');

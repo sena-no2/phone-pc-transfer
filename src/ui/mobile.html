@@ -448,6 +448,7 @@ body{overflow-x:hidden;min-width:0}
 .capture-action:active:not(:disabled){transform:translateY(1px);filter:brightness(.985)}
 .capture-action:focus-visible{outline:2px solid #4c4c4c;outline-offset:3px}
 .capture-action:disabled{opacity:.48;filter:grayscale(.2);cursor:not-allowed}
+.capture-action + .capture-action{margin-top:8px}
 /* 5. 保留原 152px 时钟式软陶盘，只重做盘心待机/完成内容；发送中沿用原版真实百分比+进度弧。 */
 .dial.idle .dial-ticks{opacity:.22}
 .dial.idle .dial-label{color:#646464}
@@ -617,6 +618,11 @@ body{min-height:100vh;min-height:100dvh}
       <span class="capture-copy"><strong>拍照发电脑</strong><small>拍完自动发送到电脑接收文件夹</small></span>
       <svg class="capture-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
     </button>
+    <button class="capture-action" id="videoBtn" type="button" aria-label="拍视频并自动发送到电脑接收文件夹" title="拍视频并自动发送到电脑接收文件夹">
+      <span class="capture-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="12.5" height="12" rx="3"/><path d="M15.5 10l5-2.5v9l-5-2.5z"/></svg></span>
+      <span class="capture-copy"><strong>拍视频发电脑</strong><small>录完自动发送到电脑接收文件夹</small></span>
+      <svg class="capture-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+    </button>
   </section>
   <section class="clay list-card" id="inboxSection" aria-label="接收列表">
     <div class="sec-head"><h2>接收列表</h2><span class="count" id="inboxCount">读取中</span></div>
@@ -631,6 +637,8 @@ body{min-height:100vh;min-height:100dvh}
 <input type="file" id="filePicker" hidden multiple tabindex="-1">
 <!-- 手机原生拍照：accept 限制为图片，capture 请求后置相机；不指定也无法指定某个第三方相机 App。 -->
 <input type="file" id="cameraPicker" accept="image/*" capture="environment" hidden tabindex="-1" aria-label="手机相机拍照">
+<!-- 手机原生录像：accept 改为 video/* 请求系统直接进入录像模式；它是独立入口，不试图遥控已打开相机内的模式转盘。 -->
+<input type="file" id="videoPicker" accept="video/*" capture="environment" hidden tabindex="-1" aria-label="手机相机录制视频">
 <div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
 <div class="modal-backdrop" id="modalBackdrop" hidden>
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
